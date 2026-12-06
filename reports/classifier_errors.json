@@ -1,0 +1,531 @@
+{
+  "tfidf": {
+    "val": [
+      {
+        "incident_id": "export-041",
+        "scenario_family": "worker-pool-shrunk",
+        "snapshot_minute": 9,
+        "true": "capacity_saturation",
+        "pred": "insufficient_evidence",
+        "confidence": 0.581,
+        "observations": "Export success rate dropped to 90% at 22:20; the usual failure rate is 0.8%. Traffic is at its usual level for this time of day. Job backlog is building: 30000 jobs pending, wait time up to 4 min. The worker pool shrank from 80 to 26 pods after a node pool eviction. Several creators complained on social media about failed exports."
+      },
+      {
+        "incident_id": "export-043",
+        "scenario_family": "worker-pool-shrunk",
+        "snapshot_minute": 7,
+        "true": "capacity_saturation",
+        "pred": "insufficient_evidence",
+        "confidence": 0.559,
+        "observations": "Alert: export job error rate at 25%, normally around 1.2%, first breached at 22:19. Traffic is at its usual level for this time of day. Change log shows no releases today. The worker pool shrank from 60 to 20 pods after a node pool eviction. Median queue wait time increased from 5 s to 6 min."
+      },
+      {
+        "incident_id": "export-044",
+        "scenario_family": "worker-pool-shrunk",
+        "snapshot_minute": 10,
+        "true": "capacity_saturation",
+        "pred": "insufficient_evidence",
+        "confidence": 0.762,
+        "observations": "Alert: export job error rate at 18%, normally around 1.5%, first breached at 16:45. Incoming request volume is normal. Median queue wait time increased from 8 s to 4 min. Update: failure rate still around 18%, no new findings yet. 20 worker nodes were lost to spot instance reclamation; only 20 remain."
+      },
+      {
+        "incident_id": "export-073",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 7,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.625,
+        "observations": "Alert: export job error rate at 10%, normally around 0.8%, first breached at 14:33. Only users routed to ap-southeast-1 are affected. Generic 'export failed' errors appear in logs with no extra detail. The storage provider status page reports degraded service in ap-southeast-1. No deployments in the last 24 hours."
+      },
+      {
+        "incident_id": "export-073",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 10,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.639,
+        "observations": "Alert: export job error rate at 10%, normally around 0.8%, first breached at 14:33. Only users routed to ap-southeast-1 are affected. Generic 'export failed' errors appear in logs with no extra detail. The storage provider status page reports degraded service in ap-southeast-1. No deployments in the last 24 hours. Update: failure rate still around 10%, no new findings yet."
+      },
+      {
+        "incident_id": "export-074",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 6,
+        "true": "dependency_failure",
+        "pred": "insufficient_evidence",
+        "confidence": 0.522,
+        "observations": "Alert: export job error rate at 12%, normally around 0.5%, first breached at 03:24. Failures are limited to us-west-2; other regions are normal. No deployments in the last 24 hours. The storage provider status page reports degraded service in us-west-2."
+      },
+      {
+        "incident_id": "export-074",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 9,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.377,
+        "observations": "Alert: export job error rate at 12%, normally around 0.5%, first breached at 03:24. Failures are limited to us-west-2; other regions are normal. No deployments in the last 24 hours. The storage provider status page reports degraded service in us-west-2. Status unchanged since the last update; investigation ongoing."
+      },
+      {
+        "incident_id": "export-075",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 3,
+        "true": "insufficient_evidence",
+        "pred": "configuration_issue",
+        "confidence": 0.742,
+        "observations": "15:42 page: export failures up to 15% from about 0.5%. Only users routed to eu-west-1 are affected."
+      },
+      {
+        "incident_id": "export-075",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 8,
+        "true": "insufficient_evidence",
+        "pred": "configuration_issue",
+        "confidence": 0.749,
+        "observations": "15:42 page: export failures up to 15% from about 0.5%. Only users routed to eu-west-1 are affected. No deployments in the last 24 hours."
+      },
+      {
+        "incident_id": "export-075",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 9,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.687,
+        "observations": "15:42 page: export failures up to 15% from about 0.5%. Only users routed to eu-west-1 are affected. No deployments in the last 24 hours. Customer support reports users seeing 'export failed'. Object storage in eu-west-1 returns 5xx errors for 16% of requests."
+      }
+    ],
+    "test": [
+      {
+        "incident_id": "export-017",
+        "scenario_family": "regression-during-traffic-peak",
+        "snapshot_minute": 6,
+        "true": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "confidence": 0.864,
+        "observations": "Export success rate dropped to 88% at 08:35; the usual failure rate is 0.5%. A new transcoding worker build (v4.24) rolled out at 08:28, replacing v4.23. Request volume spiked to 3x baseline. Error rate by build: v4.24 21.4%, v4.23 0.5%. Worker utilization is only 43%; many workers are idle."
+      },
+      {
+        "incident_id": "export-017",
+        "scenario_family": "regression-during-traffic-peak",
+        "snapshot_minute": 10,
+        "true": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "confidence": 0.8,
+        "observations": "Export success rate dropped to 88% at 08:35; the usual failure rate is 0.5%. A new transcoding worker build (v4.24) rolled out at 08:28, replacing v4.23. Request volume spiked to 3x baseline. Error rate by build: v4.24 21.4%, v4.23 0.5%. Worker utilization is only 43%; many workers are idle. Both mobile and desktop clients are affected."
+      },
+      {
+        "incident_id": "export-018",
+        "scenario_family": "regression-during-traffic-peak",
+        "snapshot_minute": 7,
+        "true": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "confidence": 0.819,
+        "observations": "Export success rate dropped to 92% at 04:25; the usual failure rate is 0.8%. Request volume spiked to 2x baseline. Error rate by build: v4.15 21.3%, v4.14 0.8%. Worker release v4.15 was deployed at 04:15. Workers are not saturated: CPU around 23%, plenty of free slots."
+      },
+      {
+        "incident_id": "export-018",
+        "scenario_family": "regression-during-traffic-peak",
+        "snapshot_minute": 9,
+        "true": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "confidence": 0.515,
+        "observations": "Export success rate dropped to 92% at 04:25; the usual failure rate is 0.8%. Request volume spiked to 2x baseline. Error rate by build: v4.15 21.3%, v4.14 0.8%. Worker release v4.15 was deployed at 04:15. Workers are not saturated: CPU around 23%, plenty of free slots. Status unchanged since the last update; investigation ongoing."
+      },
+      {
+        "incident_id": "export-097",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 7,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.532,
+        "observations": "Export success rate dropped to 85% at 12:23; the usual failure rate is 1.5%. Worker release v5.26 was deployed at 12:21. Ops changed the region routing table at 12:21. Breaking down by version shows no difference: old and new builds are equally affected. Failures are limited to eu-west-1; other regions are normal."
+      },
+      {
+        "incident_id": "export-098",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 7,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.352,
+        "observations": "Export failure rate rose from 0.8% to 15% starting 05:32. A config change at 05:24 updated the region routing table. There was a worker deploy (v2.46) about 8 minutes before the alert. Failures are limited to ap-southeast-1; other regions are normal. Storage dashboards look healthy. Breaking down by version shows no difference: old and new builds are equally affected."
+      },
+      {
+        "incident_id": "export-098",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 9,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.458,
+        "observations": "Export failure rate rose from 0.8% to 15% starting 05:32. A config change at 05:24 updated the region routing table. There was a worker deploy (v2.46) about 8 minutes before the alert. Failures are limited to ap-southeast-1; other regions are normal. Storage dashboards look healthy. Breaking down by version shows no difference: old and new builds are equally affected. Status unchanged since the last update; investigation ongoing."
+      },
+      {
+        "incident_id": "export-099",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 6,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.526,
+        "observations": "Alert: export job error rate at 22%, normally around 1.5%, first breached at 03:18. A config change at 03:08 updated the region routing table. Change log: transcode-worker v2.45 -> v2.46 at 03:08. Breaking down by version shows no difference: old and new builds are equally affected. Failures are limited to us-east-1; other regions are normal."
+      },
+      {
+        "incident_id": "export-099",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 10,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.37,
+        "observations": "Alert: export job error rate at 22%, normally around 1.5%, first breached at 03:18. A config change at 03:08 updated the region routing table. Change log: transcode-worker v2.45 -> v2.46 at 03:08. Breaking down by version shows no difference: old and new builds are equally affected. Failures are limited to us-east-1; other regions are normal. Object storage latency and error rate are normal. Several creators complained on social media about failed exports."
+      },
+      {
+        "incident_id": "export-100",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 8,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.386,
+        "observations": "Alert: export job error rate at 18%, normally around 1.5%, first breached at 22:53. Worker release v3.46 was deployed at 22:39. Ops changed the region routing table at 22:39. Several creators complained on social media about failed exports. Failures are limited to eu-west-1; other regions are normal. Both v3.45 and v3.46 workers fail at similar rates (18% vs 17%)."
+      },
+      {
+        "incident_id": "export-100",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 10,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.55,
+        "observations": "Alert: export job error rate at 18%, normally around 1.5%, first breached at 22:53. Worker release v3.46 was deployed at 22:39. Ops changed the region routing table at 22:39. Several creators complained on social media about failed exports. Failures are limited to eu-west-1; other regions are normal. Both v3.45 and v3.46 workers fail at similar rates (18% vs 17%). Storage dashboards look healthy."
+      }
+    ],
+    "handwritten": [
+      {
+        "incident_id": "hand-06",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.488,
+        "observations": "Only the EU cluster is failing exports since someone edited the routing config at 16:02. US and APAC look fine."
+      },
+      {
+        "incident_id": "hand-15",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "capacity_saturation",
+        "pred": "insufficient_evidence",
+        "confidence": 0.764,
+        "observations": "Half of our worker nodes got preempted (spot reclaim), pool went from 100 to 50. Backlog climbing to 30k, wait times 12 min."
+      },
+      {
+        "incident_id": "hand-18",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "confidence": 0.497,
+        "observations": "Failures up after deploy v5.1 at 21:10; at the same time traffic is 3x because of a holiday promo. Version breakdown: v5.1 at 25%, v5.0 at 2%."
+      }
+    ]
+  },
+  "mlp": {
+    "val": [
+      {
+        "incident_id": "export-021",
+        "scenario_family": "oom-in-progressive-rollout",
+        "snapshot_minute": 8,
+        "true": "insufficient_evidence",
+        "pred": "deployment_regression",
+        "confidence": 0.562,
+        "observations": "03:17 page: export failures up to 15% from about 0.8%. 16 worker pods restarted in the last 5 minutes (OOMKilled). Worker build v3.55 is being rolled out progressively (25% of pods) since 03:07."
+      },
+      {
+        "incident_id": "export-024",
+        "scenario_family": "oom-in-progressive-rollout",
+        "snapshot_minute": 8,
+        "true": "insufficient_evidence",
+        "pred": "deployment_regression",
+        "confidence": 0.406,
+        "observations": "Alert: export job error rate at 6%, normally around 2%, first breached at 20:32. Some worker pods are restarting with OOMKilled. Worker build v5.26 is being rolled out progressively (25% of pods) since 20:18."
+      },
+      {
+        "incident_id": "export-073",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 7,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.432,
+        "observations": "Alert: export job error rate at 10%, normally around 0.8%, first breached at 14:33. Only users routed to ap-southeast-1 are affected. Generic 'export failed' errors appear in logs with no extra detail. The storage provider status page reports degraded service in ap-southeast-1. No deployments in the last 24 hours."
+      },
+      {
+        "incident_id": "export-073",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 10,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.478,
+        "observations": "Alert: export job error rate at 10%, normally around 0.8%, first breached at 14:33. Only users routed to ap-southeast-1 are affected. Generic 'export failed' errors appear in logs with no extra detail. The storage provider status page reports degraded service in ap-southeast-1. No deployments in the last 24 hours. Update: failure rate still around 10%, no new findings yet."
+      },
+      {
+        "incident_id": "export-074",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 6,
+        "true": "dependency_failure",
+        "pred": "insufficient_evidence",
+        "confidence": 0.348,
+        "observations": "Alert: export job error rate at 12%, normally around 0.5%, first breached at 03:24. Failures are limited to us-west-2; other regions are normal. No deployments in the last 24 hours. The storage provider status page reports degraded service in us-west-2."
+      },
+      {
+        "incident_id": "export-075",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 9,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.872,
+        "observations": "15:42 page: export failures up to 15% from about 0.5%. Only users routed to eu-west-1 are affected. No deployments in the last 24 hours. Customer support reports users seeing 'export failed'. Object storage in eu-west-1 returns 5xx errors for 16% of requests."
+      },
+      {
+        "incident_id": "export-076",
+        "scenario_family": "regional-storage-outage",
+        "snapshot_minute": 9,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.346,
+        "observations": "Alert: export job error rate at 10%, normally around 0.8%, first breached at 07:52. The error spike is in us-east-1 only. No deployments in the last 24 hours. The storage provider status page reports degraded service in us-east-1. Customer support reports users seeing 'export failed'. Update: failure rate still around 10%, no new findings yet."
+      },
+      {
+        "incident_id": "export-108",
+        "scenario_family": "secret-rotation",
+        "snapshot_minute": 3,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.401,
+        "observations": "Alert: export job error rate at 6%, normally around 1.2%, first breached at 07:37. All regions are affected similarly. A new transcoding worker build (v5.53) rolled out at 07:28, replacing v5.52. Workers get 'permission denied' when writing output files."
+      },
+      {
+        "incident_id": "export-108",
+        "scenario_family": "secret-rotation",
+        "snapshot_minute": 8,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.396,
+        "observations": "Alert: export job error rate at 6%, normally around 1.2%, first breached at 07:37. All regions are affected similarly. A new transcoding worker build (v5.53) rolled out at 07:28, replacing v5.52. Workers get 'permission denied' when writing output files. Status unchanged since the last update; investigation ongoing."
+      }
+    ],
+    "test": [
+      {
+        "incident_id": "export-020",
+        "scenario_family": "regression-during-traffic-peak",
+        "snapshot_minute": 6,
+        "true": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "confidence": 0.388,
+        "observations": "Export success rate dropped to 78% at 20:47; the usual failure rate is 1%. Traffic is unusually high: 4x the usual exports per minute. There was a worker deploy (v2.40) about 7 minutes before the alert. Worker utilization is only 25%; many workers are idle. Failures are concentrated on v2.40; v2.39 pods look healthy."
+      },
+      {
+        "incident_id": "export-035",
+        "scenario_family": "release-but-capacity",
+        "snapshot_minute": 6,
+        "true": "insufficient_evidence",
+        "pred": "deployment_regression",
+        "confidence": 0.293,
+        "observations": "09:51 page: export failures up to 10% from about 1%. A new transcoding worker build (v5.51) rolled out at 09:39, replacing v5.50. Rolling back is unlikely to help: the previous version fails just as often. Export queue depth grew from 1000 to 15000 jobs. Object storage latency and error rate are normal."
+      },
+      {
+        "incident_id": "export-057",
+        "scenario_family": "storage-timeout-after-release",
+        "snapshot_minute": 9,
+        "true": "dependency_failure",
+        "pred": "deployment_regression",
+        "confidence": 0.425,
+        "observations": "Since 05:52, 30% of video export jobs are failing (baseline 1.2%). There was a worker deploy (v3.46) about 7 minutes before the alert. Most transcode workers sit idle (24% busy). Both v3.45 and v3.46 workers fail at similar rates (30% vs 31.7%). Uploads to object storage are timing out; timeout rate 34%. Update: failure rate still around 30%, no new findings yet."
+      },
+      {
+        "incident_id": "export-058",
+        "scenario_family": "storage-timeout-after-release",
+        "snapshot_minute": 7,
+        "true": "dependency_failure",
+        "pred": "deployment_regression",
+        "confidence": 0.53,
+        "observations": "23:40 page: export failures up to 8% from about 0.5%. A new transcoding worker build (v4.33) rolled out at 23:38, replacing v4.32. Worker CPU and memory look normal (55%). Uploads to object storage are timing out; timeout rate 21%. Breaking down by version shows no difference: old and new builds are equally affected."
+      },
+      {
+        "incident_id": "export-058",
+        "scenario_family": "storage-timeout-after-release",
+        "snapshot_minute": 10,
+        "true": "dependency_failure",
+        "pred": "deployment_regression",
+        "confidence": 0.521,
+        "observations": "23:40 page: export failures up to 8% from about 0.5%. A new transcoding worker build (v4.33) rolled out at 23:38, replacing v4.32. Worker CPU and memory look normal (55%). Uploads to object storage are timing out; timeout rate 21%. Breaking down by version shows no difference: old and new builds are equally affected. Update: failure rate still around 8%, no new findings yet."
+      },
+      {
+        "incident_id": "export-097",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 5,
+        "true": "insufficient_evidence",
+        "pred": "deployment_regression",
+        "confidence": 0.529,
+        "observations": "Export success rate dropped to 85% at 12:23; the usual failure rate is 1.5%. Worker release v5.26 was deployed at 12:21. Ops changed the region routing table at 12:21. Breaking down by version shows no difference: old and new builds are equally affected."
+      },
+      {
+        "incident_id": "export-097",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 7,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.54,
+        "observations": "Export success rate dropped to 85% at 12:23; the usual failure rate is 1.5%. Worker release v5.26 was deployed at 12:21. Ops changed the region routing table at 12:21. Breaking down by version shows no difference: old and new builds are equally affected. Failures are limited to eu-west-1; other regions are normal."
+      },
+      {
+        "incident_id": "export-097",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 9,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.68,
+        "observations": "Export success rate dropped to 85% at 12:23; the usual failure rate is 1.5%. Worker release v5.26 was deployed at 12:21. Ops changed the region routing table at 12:21. Breaking down by version shows no difference: old and new builds are equally affected. Failures are limited to eu-west-1; other regions are normal. Object storage latency and error rate are normal."
+      },
+      {
+        "incident_id": "export-098",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 7,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.42,
+        "observations": "Export failure rate rose from 0.8% to 15% starting 05:32. A config change at 05:24 updated the region routing table. There was a worker deploy (v2.46) about 8 minutes before the alert. Failures are limited to ap-southeast-1; other regions are normal. Storage dashboards look healthy. Breaking down by version shows no difference: old and new builds are equally affected."
+      },
+      {
+        "incident_id": "export-098",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 9,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.431,
+        "observations": "Export failure rate rose from 0.8% to 15% starting 05:32. A config change at 05:24 updated the region routing table. There was a worker deploy (v2.46) about 8 minutes before the alert. Failures are limited to ap-southeast-1; other regions are normal. Storage dashboards look healthy. Breaking down by version shows no difference: old and new builds are equally affected. Status unchanged since the last update; investigation ongoing."
+      },
+      {
+        "incident_id": "export-099",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 6,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.495,
+        "observations": "Alert: export job error rate at 22%, normally around 1.5%, first breached at 03:18. A config change at 03:08 updated the region routing table. Change log: transcode-worker v2.45 -> v2.46 at 03:08. Breaking down by version shows no difference: old and new builds are equally affected. Failures are limited to us-east-1; other regions are normal."
+      },
+      {
+        "incident_id": "export-099",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 10,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.541,
+        "observations": "Alert: export job error rate at 22%, normally around 1.5%, first breached at 03:18. A config change at 03:08 updated the region routing table. Change log: transcode-worker v2.45 -> v2.46 at 03:08. Breaking down by version shows no difference: old and new builds are equally affected. Failures are limited to us-east-1; other regions are normal. Object storage latency and error rate are normal. Several creators complained on social media about failed exports."
+      },
+      {
+        "incident_id": "export-100",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 8,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.454,
+        "observations": "Alert: export job error rate at 18%, normally around 1.5%, first breached at 22:53. Worker release v3.46 was deployed at 22:39. Ops changed the region routing table at 22:39. Several creators complained on social media about failed exports. Failures are limited to eu-west-1; other regions are normal. Both v3.45 and v3.46 workers fail at similar rates (18% vs 17%)."
+      },
+      {
+        "incident_id": "export-100",
+        "scenario_family": "config-push-with-release",
+        "snapshot_minute": 10,
+        "true": "configuration_issue",
+        "pred": "deployment_regression",
+        "confidence": 0.495,
+        "observations": "Alert: export job error rate at 18%, normally around 1.5%, first breached at 22:53. Worker release v3.46 was deployed at 22:39. Ops changed the region routing table at 22:39. Several creators complained on social media about failed exports. Failures are limited to eu-west-1; other regions are normal. Both v3.45 and v3.46 workers fail at similar rates (18% vs 17%). Storage dashboards look healthy."
+      },
+      {
+        "incident_id": "export-117",
+        "scenario_family": "deploy-without-version-split",
+        "snapshot_minute": 10,
+        "true": "insufficient_evidence",
+        "pred": "deployment_regression",
+        "confidence": 0.506,
+        "observations": "11:25 page: export failures up to 12% from about 1.2%. A new transcoding worker build (v2.18) rolled out at 11:18, replacing v2.17. Per-version metrics are not available yet. Several creators complained on social media about failed exports. Incoming request volume is normal."
+      },
+      {
+        "incident_id": "export-118",
+        "scenario_family": "deploy-without-version-split",
+        "snapshot_minute": 6,
+        "true": "insufficient_evidence",
+        "pred": "deployment_regression",
+        "confidence": 0.458,
+        "observations": "Export failure rate rose from 0.8% to 6% starting 00:48. Worker release v5.56 was deployed at 00:37. Nobody has split the error rate by version yet. Both mobile and desktop clients are affected. No worker utilization data yet."
+      },
+      {
+        "incident_id": "export-118",
+        "scenario_family": "deploy-without-version-split",
+        "snapshot_minute": 9,
+        "true": "insufficient_evidence",
+        "pred": "deployment_regression",
+        "confidence": 0.449,
+        "observations": "Export failure rate rose from 0.8% to 6% starting 00:48. Worker release v5.56 was deployed at 00:37. Nobody has split the error rate by version yet. Both mobile and desktop clients are affected. No worker utilization data yet. Incoming request volume is normal."
+      }
+    ],
+    "handwritten": [
+      {
+        "incident_id": "hand-03",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "dependency_failure",
+        "pred": "deployment_regression",
+        "confidence": 0.354,
+        "observations": "exports failing ~12% since 09:40. worker 3.4 went out 09:35 but 3.3 and 3.4 pods fail about the same. storage dashboards are red, PUT p99 is around 5 seconds."
+      },
+      {
+        "incident_id": "hand-05",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "dependency_failure",
+        "pred": "capacity_saturation",
+        "confidence": 0.831,
+        "observations": "Queue is huge (45k) but workers are mostly idle, around 25% busy. Jobs sit in the upload stage retrying against the bucket over and over."
+      },
+      {
+        "incident_id": "hand-06",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "confidence": 0.42,
+        "observations": "Only the EU cluster is failing exports since someone edited the routing config at 16:02. US and APAC look fine."
+      },
+      {
+        "incident_id": "hand-10",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "insufficient_evidence",
+        "pred": "capacity_saturation",
+        "confidence": 0.514,
+        "observations": "Error rate 14%. Queue growing to 20k. Haven't checked workers or storage yet."
+      },
+      {
+        "incident_id": "hand-14",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "deployment_regression",
+        "pred": "dependency_failure",
+        "confidence": 0.268,
+        "observations": "New export-api 4.9 released 10 minutes ago. Requests from the new API version fail validation 35% of the time vs 1% for clients still on 4.8."
+      },
+      {
+        "incident_id": "hand-17",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "dependency_failure",
+        "pred": "configuration_issue",
+        "confidence": 0.622,
+        "observations": "ap-southeast-1 only: storage provider reports degraded S3-compatible service, 5xx on 30% of writes. No deploys or config pushes today."
+      },
+      {
+        "incident_id": "hand-18",
+        "scenario_family": "handwritten",
+        "snapshot_minute": null,
+        "true": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "confidence": 0.465,
+        "observations": "Failures up after deploy v5.1 at 21:10; at the same time traffic is 3x because of a holiday promo. Version breakdown: v5.1 at 25%, v5.0 at 2%."
+      }
+    ]
+  }
+}

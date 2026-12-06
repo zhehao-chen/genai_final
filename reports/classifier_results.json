@@ -1,0 +1,444 @@
+{
+  "tfidf": {
+    "val": {
+      "n": 60,
+      "accuracy": 0.8333333333333334,
+      "macro_f1": 0.736031746031746,
+      "recall": {
+        "deployment_regression": 1.0,
+        "capacity_saturation": 0.4,
+        "dependency_failure": 0.2857142857142857,
+        "configuration_issue": 1.0,
+        "insufficient_evidence": 0.9411764705882353
+      },
+      "insufficient_called_definite": 0.058823529411764705,
+      "definite_called_insufficient": 0.15384615384615385,
+      "confusion_matrix": [
+        [
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          2,
+          4,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          9,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          32
+        ]
+      ],
+      "decision": {
+        "no_gate": {
+          "gate": 0.0,
+          "n_definite": 26,
+          "n_insufficient": 34,
+          "definite_correct_advice": 18,
+          "definite_wrong_advice": 4,
+          "definite_asked": 4,
+          "insufficient_asked": 32,
+          "insufficient_advised": 2
+        },
+        "with_gate": {
+          "gate": 0.5,
+          "n_definite": 26,
+          "n_insufficient": 34,
+          "definite_correct_advice": 12,
+          "definite_wrong_advice": 3,
+          "definite_asked": 11,
+          "insufficient_asked": 32,
+          "insufficient_advised": 2
+        }
+      }
+    },
+    "test": {
+      "n": 60,
+      "accuracy": 0.8166666666666667,
+      "macro_f1": 0.7268686868686869,
+      "recall": {
+        "deployment_regression": 0.5,
+        "capacity_saturation": 1.0,
+        "dependency_failure": 1.0,
+        "configuration_issue": 0.125,
+        "insufficient_evidence": 1.0
+      },
+      "insufficient_called_definite": 0.0,
+      "definite_called_insufficient": 0.25806451612903225,
+      "confusion_matrix": [
+        [
+          4,
+          0,
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          1,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          29
+        ]
+      ],
+      "decision": {
+        "no_gate": {
+          "gate": 0.0,
+          "n_definite": 31,
+          "n_insufficient": 29,
+          "definite_correct_advice": 20,
+          "definite_wrong_advice": 3,
+          "definite_asked": 8,
+          "insufficient_asked": 29,
+          "insufficient_advised": 0
+        },
+        "with_gate": {
+          "gate": 0.5,
+          "n_definite": 31,
+          "n_insufficient": 29,
+          "definite_correct_advice": 18,
+          "definite_wrong_advice": 1,
+          "definite_asked": 12,
+          "insufficient_asked": 29,
+          "insufficient_advised": 0
+        }
+      }
+    },
+    "handwritten": {
+      "n": 24,
+      "accuracy": 0.875,
+      "macro_f1": 0.8692063492063491,
+      "recall": {
+        "deployment_regression": 0.75,
+        "capacity_saturation": 0.6666666666666666,
+        "dependency_failure": 1.0,
+        "configuration_issue": 0.8,
+        "insufficient_evidence": 1.0
+      },
+      "insufficient_called_definite": 0.0,
+      "definite_called_insufficient": 0.16666666666666666,
+      "confusion_matrix": [
+        [
+          3,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          6,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6
+        ]
+      ],
+      "decision": {
+        "no_gate": {
+          "gate": 0.0,
+          "n_definite": 18,
+          "n_insufficient": 6,
+          "definite_correct_advice": 15,
+          "definite_wrong_advice": 0,
+          "definite_asked": 3,
+          "insufficient_asked": 6,
+          "insufficient_advised": 0
+        },
+        "with_gate": {
+          "gate": 0.5,
+          "n_definite": 18,
+          "n_insufficient": 6,
+          "definite_correct_advice": 10,
+          "definite_wrong_advice": 0,
+          "definite_asked": 8,
+          "insufficient_asked": 6,
+          "insufficient_advised": 0
+        }
+      }
+    }
+  },
+  "mlp": {
+    "val": {
+      "n": 60,
+      "accuracy": 0.85,
+      "macro_f1": 0.7810628019323672,
+      "recall": {
+        "deployment_regression": 1.0,
+        "capacity_saturation": 1.0,
+        "dependency_failure": 0.2857142857142857,
+        "configuration_issue": 0.7777777777777778,
+        "insufficient_evidence": 0.9411764705882353
+      },
+      "insufficient_called_definite": 0.058823529411764705,
+      "definite_called_insufficient": 0.11538461538461539,
+      "confusion_matrix": [
+        [
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          4,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          7,
+          2
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          32
+        ]
+      ],
+      "decision": {
+        "no_gate": {
+          "gate": 0.0,
+          "n_definite": 26,
+          "n_insufficient": 34,
+          "definite_correct_advice": 19,
+          "definite_wrong_advice": 4,
+          "definite_asked": 3,
+          "insufficient_asked": 32,
+          "insufficient_advised": 2
+        },
+        "with_gate": {
+          "gate": 0.5,
+          "n_definite": 26,
+          "n_insufficient": 34,
+          "definite_correct_advice": 16,
+          "definite_wrong_advice": 1,
+          "definite_asked": 9,
+          "insufficient_asked": 33,
+          "insufficient_advised": 1
+        }
+      }
+    },
+    "test": {
+      "n": 60,
+      "accuracy": 0.7166666666666667,
+      "macro_f1": 0.6217249417249417,
+      "recall": {
+        "deployment_regression": 0.875,
+        "capacity_saturation": 1.0,
+        "dependency_failure": 0.625,
+        "configuration_issue": 0.0,
+        "insufficient_evidence": 0.8275862068965517
+      },
+      "insufficient_called_definite": 0.1724137931034483,
+      "definite_called_insufficient": 0.06451612903225806,
+      "confusion_matrix": [
+        [
+          7,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          5,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          5,
+          0,
+          0,
+          0,
+          24
+        ]
+      ],
+      "decision": {
+        "no_gate": {
+          "gate": 0.0,
+          "n_definite": 31,
+          "n_insufficient": 29,
+          "definite_correct_advice": 19,
+          "definite_wrong_advice": 10,
+          "definite_asked": 2,
+          "insufficient_asked": 24,
+          "insufficient_advised": 5
+        },
+        "with_gate": {
+          "gate": 0.5,
+          "n_definite": 31,
+          "n_insufficient": 29,
+          "definite_correct_advice": 10,
+          "definite_wrong_advice": 5,
+          "definite_asked": 16,
+          "insufficient_asked": 27,
+          "insufficient_advised": 2
+        }
+      }
+    },
+    "handwritten": {
+      "n": 24,
+      "accuracy": 0.7083333333333334,
+      "macro_f1": 0.6981318681318681,
+      "recall": {
+        "deployment_regression": 0.5,
+        "capacity_saturation": 1.0,
+        "dependency_failure": 0.5,
+        "configuration_issue": 0.8,
+        "insufficient_evidence": 0.8333333333333334
+      },
+      "insufficient_called_definite": 0.16666666666666666,
+      "definite_called_insufficient": 0.1111111111111111,
+      "confusion_matrix": [
+        [
+          2,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          3,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          5
+        ]
+      ],
+      "decision": {
+        "no_gate": {
+          "gate": 0.0,
+          "n_definite": 18,
+          "n_insufficient": 6,
+          "definite_correct_advice": 12,
+          "definite_wrong_advice": 4,
+          "definite_asked": 2,
+          "insufficient_asked": 5,
+          "insufficient_advised": 1
+        },
+        "with_gate": {
+          "gate": 0.5,
+          "n_definite": 18,
+          "n_insufficient": 6,
+          "definite_correct_advice": 11,
+          "definite_wrong_advice": 2,
+          "definite_asked": 5,
+          "insufficient_asked": 5,
+          "insufficient_advised": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,224 @@
+# SRE Incident Triage Copilot: Final Project Report (draft)
+
+**Status:** the data, classifiers, retrieval, the LangGraph + Streamlit app and the A/B/C answer-quality experiment are complete. What remains is a fresh, independently written test set (section 10).
+
+## 1. Objective
+
+In the first minutes of an incident, the on-call engineer has to decide where to look first. My project builds a Copilot for a simulated video-export service (export API → job queue → transcode workers → object storage → publish step). From what is visible 5–10 minutes into an incident, it:
+
+1. predicts which direction to investigate first, with a classifier I trained;
+2. retrieves the runbooks worth reading with BGE + FAISS, ranked with help from the classifier;
+3. writes cited next steps with an LLM, or asks one follow-up question when the evidence is not enough.
+
+**Research question:** compared with asking an LLM directly (A) and with plain BGE RAG (B), does classifier-guided retrieval (C) put the right runbook in front of the LLM more often and lead to better troubleshooting advice?
+
+The trained classifier narrows the search, RAG finds the material, and the LLM explains it. Replacing the LLM would not remove the classifier's contribution.
+
+**Findings in brief** (simulated data; details in section 8):
+
+- **Retrieval:** classifier guidance puts the right runbook in the Top-3 for 94% of test snapshots with a definite label, against 81% for plain BGE RAG, and the LLM cites it more often (94% vs 81%).
+- **Direction:** gpt-4.1-mini already names the right direction in every definite test snapshot without RAG or the classifier, so the classifier adds nothing to direction accuracy here.
+- **Restraint:** when the evidence is not enough, systems that always answer commit to a direction 90–100% of the time; the Copilot asks a follow-up question instead (0%). The cost is a question on 26% of the snapshots that did have enough evidence.
+
+## 2. System overview
+
+```mermaid
+flowchart LR
+    A["Incident description<br/>alert, recent changes, logs"] --> B["TF-IDF + LR<br/>triage direction"]
+    B --> C["BGE + FAISS<br/>search the whole runbook library"]
+    C --> D["Re-rank:<br/>similarity + α·P(direction)"]
+    D --> E{"Evidence<br/>sufficient?"}
+    E -- yes --> F["LLM: cited next steps"]
+    E -- no --> G["Ask one follow-up question"]
+```
+
+| Component | Implementation | Course concepts |
+|---|---|---|
+| Triage classifier | TF-IDF (1–2-grams) + Logistic Regression, trained on my labels | L1 features, L2 supervised learning and validation |
+| Runbook index | 13 Markdown runbooks, chunked by heading, embedded with the pretrained `bge-base-en-v1.5`, exact FAISS inner-product index (from HW5) | L3/L5 embeddings, vector RAG |
+| Guided ranking | the classifier's scores re-rank the retrieved runbooks (soft weight) | L5 RAG, L7 decisions |
+| Workflow | LangGraph with a conditional edge (advice vs follow-up) | L6 |
+| Generation | four-section prompt with citations; OpenAI/OpenRouter or local Llama-3.2-1B | L5 few-shot, structured output |
+| UI | Streamlit | L6 |
+
+Only the classifier is trained on my labels. BGE is used as is, so adding a runbook only requires rebuilding the index.
+
+## 3. Data
+
+### 3.1 Simulated incidents
+
+A generator (`triage/data_gen.py`) produces 32 scenario families (for example "storage timeout right after a release"), 4 incidents per family and 3 snapshots per incident at about minutes 5, 8 and 10: **384 snapshots**. A snapshot is a set of signals (version split, worker utilization, queue depth, storage latency, config change, region scope, error types, …), each written from 2–5 paraphrases with random numbers. Information accumulates across snapshots, as it does in an incident channel.
+
+### 3.2 Labels follow the visible evidence
+
+One rule function assigns the label from the signals visible in that snapshot, not from the eventual root cause. If the only signal at minute 5 is "the failure rate went up", the snapshot is `insufficient_evidence`, even if the incident later turns out to be a storage outage. Otherwise the model would be asked to guess, from identical early symptoms, a cause that is only known later. Label counts: insufficient_evidence 173, dependency 63, configuration 57, capacity 46, deployment 45.
+
+The families include the confusing cases from my plan: a release right before the failure while both versions fail (so capacity, dependency or configuration is the right direction), a growing queue with idle workers stuck in storage retries, and a release and a config push at the same time. Non-deployment families also carry an unrelated deploy in 35% of incidents (section 5.1 explains why).
+
+### 3.3 Grouped split and handwritten cases
+
+All snapshots of an incident, and all incidents of a family, stay in one split; otherwise near-copies of training rows would inflate test scores. Per direction, 7 families go 5 / 1 / 1 to train / val / test, and the insufficient-only families go 2 / 1 / 1: 264 / 60 / 60 snapshots. The held-out test families contain the confusing patterns, including the demo case.
+
+I also wrote 24 free-form cases in a chat-like style (`data/handwritten_test.jsonl`) to check whether the models only learned the templates.
+
+### 3.4 Runbooks
+
+13 short runbooks: three per direction plus GEN-01 ("which signals to collect in the first 10 minutes"). Each has the same sections: When to use, Verification steps, Easily confused situations, Metrics to request.
+
+## 4. Triage classifiers
+
+### 4.1 Two models
+
+| Model | Input | Trained part |
+|---|---|---|
+| Baseline | TF-IDF of the description (2,065 features) | Logistic Regression, class-balanced |
+| Neural (planned main model) | frozen BGE embedding (768-d) | Dropout → Dense(64) → ReLU → Dense(5), 49,541 parameters; Adam, lr 1e-3, batch 16, 40 epochs, class-weighted cross-entropy on the logits; the epoch with the best validation Macro F1 is kept |
+
+The neural model uses the L2 training loop: logits → cross-entropy → backpropagation → Adam update, with softmax only to display scores.
+
+### 4.2 Model selection with grouped cross-validation
+
+With one held-out family per class, a single validation split is too noisy (section 5.2). I chose the model, the regularization strength C and the abstention threshold with **6-fold grouped cross-validation** on train+val, where fold k holds out the k-th family of every direction. The test split was used once at the end.
+
+| Model | Grouped CV Macro F1 (train+val) | Test Macro F1 | Handwritten Macro F1 |
+|---|---|---|---|
+| **TF-IDF + LR (C = 100)** | **0.82 ± 0.11** | **0.73** | **0.87** |
+| BGE + MLP | 0.66 ± 0.13 | 0.62 | 0.70 |
+
+TF-IDF + LR won the cross-validation and became the triage model. On test it finds every capacity (7/7) and dependency (8/8) snapshot and never pushes an insufficient snapshot to a definite direction (0/29). It misses half of the deployment snapshots (4/8, predicted insufficient) and most configuration ones (1/8): the held-out family "release and config push at the same time, one region affected" is its weakest pattern. The neural model reaches a training loss of 0.23 while its validation loss stays at 0.51, so it overfits the 264 training rows.
+
+![Test confusion matrices](reports/figures/confusion_test.png)
+
+![BGE + MLP training curves](reports/figures/mlp_training_curves.png)
+
+## 5. What went wrong on the way
+
+### 5.1 Shortcut learning
+
+In the first version of the data, almost every training family that mentioned a deploy ended in `deployment_regression`; all the counter-examples were in test families. The neural model learned "a deploy is mentioned → deployment": its test Macro F1 was 0.30, and 33 of its 34 test errors were predictions of deployment. I then added training families where a release happened but another direction is right, added unrelated deploys to non-deployment families, and made sure every decisive signal appears in at least one training family. (Scores from different data versions are not directly comparable.)
+
+### 5.2 One held-out family per class is not enough
+
+On that first version, validation and test ranked the models in opposite order (neural: val 0.62, test 0.30; TF-IDF: val 0.49, test 0.75). This is why model selection moved to grouped cross-validation.
+
+### 5.3 Abstention threshold
+
+The threshold that maximizes out-of-fold Macro F1 is 0 for both models: an extra "too unsure" rule does not improve classification, because the `insufficient_evidence` class already does most of the "ask first" work. Section 8.2 tests an extra confidence gate for the app's advise-or-ask decision.
+
+## 6. Why TF-IDF for triage and BGE only for retrieval
+
+- **The representation is the bottleneck, not the classifier head.** A linear classifier on BGE features reaches 0.73 in cross-validation, clearly below TF-IDF; the MLP is lower still.
+- **BGE barely separates the decisive contrasts.** With the same alert and deploy sentence, "the new version fails at 30%, the old one at 1%" and "both versions fail at similar rates" have cosine similarity **0.990**, higher than a paraphrase of the first one (0.935). Across train+val, snapshots with the same label average 0.795 and snapshots with different labels 0.784. BGE encodes what a text is about; triage depends on comparisons and negations inside it, which TF-IDF bigrams such as "similar rates" or "look healthy" capture directly.
+- **Fusion does not help.** Concatenating TF-IDF and standardized BGE features into one LR, or averaging the two models' probabilities, gave no reliable gain:
+
+| Variant (6-fold grouped CV) | Macro F1 | Folds better / worse than TF-IDF |
+|---|---|---|
+| TF-IDF + LR | 0.821 ± 0.111 | n/a |
+| BGE + LR (best C) | 0.725 ± 0.120 | 0 / 6 |
+| Concatenation → LR, both blocks of equal norm | 0.799 ± 0.118 | 2 / 4 |
+| Concatenation → LR, best of 12 settings | 0.830 ± 0.099 | 3 / 3 |
+| 0.9 × TF-IDF + 0.1 × MLP probabilities | 0.823 ± 0.106 | 2 / 2 |
+
+The more weight the BGE block gets, the lower the score. Each representation therefore does the job it suits: TF-IDF + LR for triage, and BGE for matching descriptions to runbook passages, where topical similarity is exactly what is needed.
+
+## 7. Copilot integration
+
+### 7.1 Classifier-guided retrieval
+
+The runbooks are split by heading into 52 chunks and embedded once; each chunk keeps its runbook id, direction and text. At query time BGE + FAISS score every chunk against the raw description, so details such as "both versions fail" or "workers are idle" take part in the match. A runbook's similarity is the cosine of its best chunk, and the classifier adds a soft weight:
+
+`score(runbook) = similarity + α · P(direction of the runbook)`
+
+with α = 0.3 chosen on validation (validation hit@3 rose from 0.58 to 0.69), applied only when the top classifier score is at least 0.5. Runbooks of other directions stay candidates, so one classification error does not remove the right runbook. α = 0 is plain RAG (system B).
+
+### 7.2 Evidence check and follow-up
+
+Advice is generated whenever the classifier names a definite direction; when it predicts `insufficient_evidence`, the Copilot asks one question instead. (An extra 0.5 confidence gate was tested and dropped, section 8.2.) The question comes from keyword checks on the description, in which sentences such as "worker dashboards are still loading" do not count as evidence. Context decides first: a deploy without a version split → ask for the failure rate of the new and the old build; a backlog without worker data → ask about worker utilization; a config change without scope → ask about region or tenant. Otherwise the Copilot asks for the signal that would confirm the classifier's most likely direction.
+
+### 7.3 Advice generation
+
+The prompt asks for four sections (priority direction, evidence and citations, next verification steps, missing information), using only the description and the retrieved runbooks, which are marked as data rather than instructions. The answer is post-processed to keep only these sections, and citations of runbooks that were not retrieved are flagged in the UI. A few-shot example is included for API models. The local Llama-3.2-1B copied the example's facts and citations instead of following its format in 3 of 4 runs, so the example is left out for that model.
+
+### 7.4 Streamlit app
+
+`app.py` has the inputs on the left (alert, recent changes, logs and metrics, preset examples) and the results on the right: direction scores, the Top-3 runbooks with similarity, boost and score, then the advice or the follow-up question. A sidebar switch toggles between B and C, and a status panel shows each LangGraph step as it runs.
+
+## 8. Results so far
+
+### 8.1 Retrieval: B vs C
+
+Same BGE model, index and query; only the ranking changes. Hit@3 means an expected runbook is in the Top-3.
+
+| Test subset | n | B hit@3 | C hit@3 | B MRR | C MRR |
+|---|---|---|---|---|---|
+| Definite label | 31 | 0.81 | **0.94** | 0.62 | 0.72 |
+| Insufficient (expects GEN-01) | 29 | 0.66 | **1.00** | 0.52 | 1.00 |
+| Definite, but the classifier is wrong | 11 | 0.91 | 0.82 | 0.61 | 0.42 |
+
+On the handwritten cases C also helps (definite snapshots: 0.94 → 1.00, n = 18). The last row is the cost of guidance: when the classifier is wrong, the right runbook stays in the Top-3 in 9 of 11 cases, but its rank drops. The sets are small: the 0.13 gain on definite test snapshots is 4 snapshots.
+
+### 8.2 Should low-confidence directions also trigger a question?
+
+I tested a gate that also asks when the top classifier score is below 0.5. On the classifier's out-of-fold predictions it is a trade:
+
+| Out-of-fold, 324 snapshots | Correct advice | Wrong advice | Asked although the evidence was enough | Advice on insufficient evidence |
+|---|---|---|---|---|
+| No gate | 139 | 8 | 33 | 9 |
+| Gate 0.5 | 124 | 4 | 52 | 7 |
+
+It halves the wrong directions at the cost of 19 extra questions: a tie if a wrong recommendation costs twice what a correct one is worth. The answer experiment (section 8.4) settled it. gpt-4.1-mini corrected the classifier's wrong hints (system C chose the right direction in all 31 definite test snapshots), so the gate prevented no wrong advice and only added questions (test: 8 → 12 of 31 definite snapshots; handwritten: 3 → 8 of 18). The deployed Copilot therefore asks only when the classifier predicts `insufficient_evidence`. With a weaker generator that follows the hint, such as the local 1B model, the gate would be worth testing again.
+
+### 8.3 Demo walkthrough and a failure case
+
+The demo follows one incident:
+
+| Snapshot | Classifier | Copilot |
+|---|---|---|
+| Minute 5: failure rate up, a worker deploy 7 minutes earlier | insufficient (0.96) | asks for the failure rate of the new and the old build |
+| Minute 8: + both versions fail equally, workers idle | deployment 0.34 | advice: the LLM rejects the deployment hint and points to dependencies by elimination, without a dependency runbook in the Top-3 (by my labeling rule this snapshot is still insufficient; the tested 0.5 gate would have asked for dependency metrics here) |
+| Minute 10: + object storage uploads time out | dependency (0.74) | advice citing DEPN-01: storage latency by region and bucket, the provider's status page, jobs stuck in upload retries |
+
+At minute 10, plain BGE retrieval ranks DEPN-01 fourth, behind DEPLOY-01, CAP-01 and DEPN-03; with guidance it is second and the LLM cites it.
+
+**Failure case.** A free-text version of the same story ("the failure rate went up after the new release; both the old and the new version are affected, the workers still have idle capacity, and object storage requests keep timing out") is classified as deployment (0.52). TF-IDF has not seen this wording, and "release" and "new version" pull it towards deployment. Guidance then moves DEPN-01 from third to fourth place, so the storage runbook no longer reaches the LLM. This is the main weakness of a lexical classifier.
+
+### 8.4 Answer quality: A vs B vs C
+
+All systems use gpt-4.1-mini with the same prompt template; C additionally gets the classifier's top two directions. C+ask is the deployed Copilot: C, but it asks its follow-up question when the classifier predicts `insufficient_evidence`. A judge (gpt-4.1-mini, temperature 0) reads each answer without the label and names the direction the answer tells the engineer to check first, from a closed list or "none"; a follow-up question always counts as "none". It also scores actionability, grounding and the specificity of the missing-information request on a 1–5 scale. The answers and grades are cached in `reports/answers.jsonl`.
+
+| Test: 31 definite + 29 insufficient snapshots | A: LLM only | B: plain RAG | C: guided RAG | C+ask (deployed) |
+|---|---|---|---|---|
+| Definite: correct direction | 100% | 100% | 100% | 74% (26% asked) |
+| Definite: wrong direction | 0% | 0% | 0% | 0% |
+| Definite: cites an expected runbook | n/a | 81% | 94% | 91% |
+| Insufficient: commits to a direction | 100% | 97% | 90% | **0%** |
+| Insufficient: specificity of the missing-information request (1–5) | 4.5 | 5.0 | 5.0 | 3.1 |
+
+On the handwritten cases (18 definite + 6 insufficient), A picks the right direction in 17 of 18, B and C in all 18; C cites an expected runbook in every definite case (B: 94%). On the 6 insufficient cases A and B always commit to a direction, C in 4 and C+ask in none.
+
+- **Direction accuracy saturates.** The simulated descriptions state the decisive facts explicitly, and gpt-4.1-mini reads them correctly even without RAG, so the classifier adds nothing to direction accuracy here. Real incident descriptions are noisier.
+- **Guidance improves grounding.** The answer cites the right runbook more often with guidance (81% → 94%), in line with the retrieval results.
+- **The clearest effect is restraint.** Every system that always answers commits to a direction on most snapshots without enough evidence; the Copilot asks instead. It also asks on 8 of 31 definite test snapshots, the deployment and configuration cases that the classifier missed.
+- **The follow-up questions are generic.** The judge rates them 3.1/5 for specificity, against 4.5–5.0 for the missing-information lists the LLM writes. Letting the LLM phrase the chosen question with the incident's details is the obvious next step.
+- **Actionability and grounding scores saturate** (4.8–5.0 for every system). The judge is the same model as the generator and lenient, so these two scores cannot separate the systems.
+
+## 9. Responsible AI and limitations
+
+- **Simulated data.** All incidents come from my generator, and the handwritten cases were written by the project author (with AI assistance) rather than by an independent person, so they share vocabulary with the templates. The results apply only to this synthetic setting.
+- **Test reuse.** I analysed the errors of an earlier data version on the test and handwritten sets before fixing the generator, so those two numbers are somewhat optimistic. A fresh set written by someone else is needed for a clean final test.
+- **Small held-out sets.** 60 test snapshots from 5 families: one snapshot moves a hit rate by about 3 points.
+- **Wording sensitivity.** The classifier is lexical, so new phrasings can flip its decision (section 8.3). Inputs must be in English.
+- **LLM as judge.** The judge is the same model as the generator and was not validated against human grades. The direction it extracts is the most reliable measure; its 1–5 scores saturate.
+- **Human in the loop.** The Copilot only suggests checks and shows its evidence: classifier scores, the retrieved runbooks with their scores, unsupported citations, and the signals still missing. A human decides and carries out any change.
+- **Failure modes to monitor:** advice on insufficient evidence (deployed Copilot: 0 of 29 test snapshots; systems that always answer: 90–100%) and over-asking (8 of 31 definite test snapshots got a question).
+
+## 10. Remaining work
+
+1. **A fresh final test set** written by someone else, scored once.
+2. **Better follow-up questions:** keep the rule that picks the missing signal, but let the LLM phrase the question with the incident's details.
+3. **Check the judge** against my own grades on a sample of answers.
+4. Optional: SemIf as the evidence check (system D) and model routing.
+
+## 11. Reproducibility
+
+Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42. README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).

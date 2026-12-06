@@ -1,0 +1,13 @@
+# Python 3.12 (PyTorch wheels); create with: python3.12 -m venv .venv
+numpy
+pandas
+scikit-learn
+torch
+faiss-cpu
+ollama
+matplotlib
+streamlit
+langgraph
+langchain-core
+langchain-openai
+python-dotenv

@@ -1,0 +1,24 @@
+{
+  "classifier": "mlp",
+  "labels": [
+    "deployment_regression",
+    "capacity_saturation",
+    "dependency_failure",
+    "configuration_issue",
+    "insufficient_evidence"
+  ],
+  "embedding_model": "hf.co/CompendiumLabs/bge-base-en-v1.5-gguf",
+  "input_dim": 768,
+  "hidden_dim": 64,
+  "dropout": 0.2,
+  "lr": 0.001,
+  "batch_size": 16,
+  "max_epochs": 40,
+  "weight_decay": 0.0001,
+  "trainable_parameters": 49541,
+  "best_epoch": 28,
+  "val_macro_f1": 0.7810628019323672,
+  "threshold": 0.0,
+  "val_macro_f1_with_threshold": 0.7810628019323672,
+  "seed": 42
+}

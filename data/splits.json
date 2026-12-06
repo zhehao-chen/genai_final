@@ -1,0 +1,40 @@
+{
+  "train": [
+    "api-release-bad-request",
+    "autoscaler-at-max",
+    "backfill-floods-queue",
+    "backlog-but-storage-retries",
+    "campaign-traffic-spike",
+    "canary-regression",
+    "cdn-source-fetch-slow",
+    "dashboards-down",
+    "deploy-with-equal-versions-only",
+    "feature-flag-region",
+    "iam-policy-region",
+    "long-video-mix",
+    "metadata-db-errors",
+    "publish-api-outage",
+    "regression-after-config-push",
+    "release-and-quota-change",
+    "release-during-campaign",
+    "release-then-db-outage",
+    "release-with-storage-noise",
+    "tenant-permission-change",
+    "tenant-quota-lowered",
+    "worker-release-regression"
+  ],
+  "val": [
+    "backlog-without-worker-data",
+    "oom-in-progressive-rollout",
+    "regional-storage-outage",
+    "secret-rotation",
+    "worker-pool-shrunk"
+  ],
+  "test": [
+    "config-push-with-release",
+    "deploy-without-version-split",
+    "regression-during-traffic-peak",
+    "release-but-capacity",
+    "storage-timeout-after-release"
+  ]
+}

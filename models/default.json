@@ -1,0 +1,8 @@
+{
+  "classifier": "tfidf",
+  "selected_by": "6-fold grouped CV Macro F1 on train+val",
+  "cv_macro_f1": {
+    "tfidf": 0.8208557555531724,
+    "mlp": 0.6559195229234095
+  }
+}

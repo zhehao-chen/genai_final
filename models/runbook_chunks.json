@@ -1,0 +1,370 @@
+{
+  "fingerprint": "845d1e401b46108949b26a79f1c515bcb2e8984f5169986da59725376bb5f917",
+  "embedding_model": "hf.co/CompendiumLabs/bge-base-en-v1.5-gguf",
+  "chunks": [
+    {
+      "runbook_id": "CAP-01",
+      "direction": "capacity_saturation",
+      "title": "Queue backlog with saturated transcode workers",
+      "section": "When to use",
+      "text": "Queue backlog with saturated transcode workers > When to use: The export queue is growing (queue depth, median wait time) and transcode workers are at full capacity: CPU near 100%, all slots busy, autoscaler at max replicas. Failures come from jobs timing out while waiting."
+    },
+    {
+      "runbook_id": "CAP-01",
+      "direction": "capacity_saturation",
+      "title": "Queue backlog with saturated transcode workers",
+      "section": "Verification steps",
+      "text": "Queue backlog with saturated transcode workers > Verification steps: 1. Confirm saturation: busy slots / total slots, CPU, autoscaler current vs max replicas. 2. Check the input mix: more long or high-resolution videos increase time per job. 3. Check whether an internal batch (backfill or re-encode job) is competing with user exports. 4. Mitigate: raise autoscaler limits, add capacity, pause batch jobs, prioritize interactive exports."
+    },
+    {
+      "runbook_id": "CAP-01",
+      "direction": "capacity_saturation",
+      "title": "Queue backlog with saturated transcode workers",
+      "section": "Easily confused situations",
+      "text": "Queue backlog with saturated transcode workers > Easily confused situations: A backlog with IDLE workers is not a capacity problem: jobs are probably stuck waiting on storage or another dependency (DEPN-01). A recent deploy where old and new versions fail equally under full load is still capacity, not a release regression."
+    },
+    {
+      "runbook_id": "CAP-01",
+      "direction": "capacity_saturation",
+      "title": "Queue backlog with saturated transcode workers",
+      "section": "Metrics to request",
+      "text": "Queue backlog with saturated transcode workers > Metrics to request: Queue depth and wait time; worker busy slots and CPU; autoscaler limits; job duration distribution; batch job submissions."
+    },
+    {
+      "runbook_id": "CAP-02",
+      "direction": "capacity_saturation",
+      "title": "Traffic spikes and campaign surges",
+      "section": "When to use",
+      "text": "Traffic spikes and campaign surges > When to use: Incoming export requests are several times the normal rate (marketing campaign, viral trend, holiday) or an internal batch submitted many jobs, and the queue and workers cannot keep up."
+    },
+    {
+      "runbook_id": "CAP-02",
+      "direction": "capacity_saturation",
+      "title": "Traffic spikes and campaign surges",
+      "section": "Verification steps",
+      "text": "Traffic spikes and campaign surges > Verification steps: 1. Compare requests per minute with the same time last week. 2. Identify the source: campaign, specific region, a single large tenant, or an internal backfill. 3. Apply admission control or rate limiting for non-interactive traffic; prioritize paying or interactive users. 4. Scale out workers ahead of the next campaign peak."
+    },
+    {
+      "runbook_id": "CAP-02",
+      "direction": "capacity_saturation",
+      "title": "Traffic spikes and campaign surges",
+      "section": "Easily confused situations",
+      "text": "Traffic spikes and campaign surges > Easily confused situations: High traffic does not mean capacity is the cause: if workers have free slots, or one version fails much more than another, look elsewhere. Combine traffic data with worker saturation and queue growth before deciding."
+    },
+    {
+      "runbook_id": "CAP-02",
+      "direction": "capacity_saturation",
+      "title": "Traffic spikes and campaign surges",
+      "section": "Metrics to request",
+      "text": "Traffic spikes and campaign surges > Metrics to request: Request rate vs baseline; traffic by region and tenant; queue depth; worker utilization."
+    },
+    {
+      "runbook_id": "CAP-03",
+      "direction": "capacity_saturation",
+      "title": "Worker pool shrinkage and autoscaler limits",
+      "section": "When to use",
+      "text": "Worker pool shrinkage and autoscaler limits > When to use: Effective worker capacity dropped even though traffic is normal: nodes were evicted or spot instances reclaimed, pods are pending, or the autoscaler hit its max replica limit. The queue grows because there are fewer workers."
+    },
+    {
+      "runbook_id": "CAP-03",
+      "direction": "capacity_saturation",
+      "title": "Worker pool shrinkage and autoscaler limits",
+      "section": "Verification steps",
+      "text": "Worker pool shrinkage and autoscaler limits > Verification steps: 1. Compare current worker count with the expected count; look for eviction, preemption or pending pods. 2. Check the autoscaler: current, desired and max replicas; cluster quota for CPU or GPU. 3. Move capacity to on-demand nodes or another zone; raise the max replica limit if safe. 4. Confirm the backlog drains after capacity is restored."
+    },
+    {
+      "runbook_id": "CAP-03",
+      "direction": "capacity_saturation",
+      "title": "Worker pool shrinkage and autoscaler limits",
+      "section": "Easily confused situations",
+      "text": "Worker pool shrinkage and autoscaler limits > Easily confused situations: A shrinking pool is a capacity issue, but pods crash-looping after a release are a deployment issue (DEPLOY-02). Check whether lost pods are all from one build."
+    },
+    {
+      "runbook_id": "CAP-03",
+      "direction": "capacity_saturation",
+      "title": "Worker pool shrinkage and autoscaler limits",
+      "section": "Metrics to request",
+      "text": "Worker pool shrinkage and autoscaler limits > Metrics to request: Worker count over time; node events; autoscaler status; queue depth."
+    },
+    {
+      "runbook_id": "CFG-01",
+      "direction": "configuration_issue",
+      "title": "Quota and rate-limit configuration changes",
+      "section": "When to use",
+      "text": "Quota and rate-limit configuration changes > When to use: Jobs are rejected with 429 or \"quota exceeded\", usually for one tenant group or plan tier, after a quota or rate-limit configuration change."
+    },
+    {
+      "runbook_id": "CFG-01",
+      "direction": "configuration_issue",
+      "title": "Quota and rate-limit configuration changes",
+      "section": "Verification steps",
+      "text": "Quota and rate-limit configuration changes > Verification steps: 1. Find recent changes to per-tenant quotas, plan limits and rate limits. 2. Compare affected and unaffected tenants: which quota values differ? 3. Revert the quota change or raise the limit for the affected tenants. 4. Confirm rejections stop and queued exports are retried."
+    },
+    {
+      "runbook_id": "CFG-01",
+      "direction": "configuration_issue",
+      "title": "Quota and rate-limit configuration changes",
+      "section": "Easily confused situations",
+      "text": "Quota and rate-limit configuration changes > Easily confused situations: 429 responses from the storage provider (throttling) are a dependency problem. A failure limited to one tenant group without any quota or permission error needs more evidence."
+    },
+    {
+      "runbook_id": "CFG-01",
+      "direction": "configuration_issue",
+      "title": "Quota and rate-limit configuration changes",
+      "section": "Metrics to request",
+      "text": "Quota and rate-limit configuration changes > Metrics to request: Error codes by tenant group; recent quota and rate-limit config diffs; request rate per tenant."
+    },
+    {
+      "runbook_id": "CFG-02",
+      "direction": "configuration_issue",
+      "title": "Permissions, IAM policy and credential changes",
+      "section": "When to use",
+      "text": "Permissions, IAM policy and credential changes > When to use: Uploads or writes fail with 403 AccessDenied, 401 Unauthorized, or \"permission denied\", after a bucket policy, IAM role, tenant bucket permission or secret rotation change. Can be global (rotated credentials) or limited to one region or tenant group."
+    },
+    {
+      "runbook_id": "CFG-02",
+      "direction": "configuration_issue",
+      "title": "Permissions, IAM policy and credential changes",
+      "section": "Verification steps",
+      "text": "Permissions, IAM policy and credential changes > Verification steps: 1. Find recent IAM, bucket policy and secret changes; check which principal the workers use. 2. Verify workers loaded the new credentials (stale secrets after rotation are common). 3. Test a write with the worker's identity against the affected bucket. 4. Revert the policy or redeploy the correct secret; confirm writes succeed."
+    },
+    {
+      "runbook_id": "CFG-02",
+      "direction": "configuration_issue",
+      "title": "Permissions, IAM policy and credential changes",
+      "section": "Easily confused situations",
+      "text": "Permissions, IAM policy and credential changes > Easily confused situations: 403/401 errors look like storage failures but storage itself is healthy: this is configuration, not a storage outage (DEPN-01). Check the storage provider's status to rule out an outage."
+    },
+    {
+      "runbook_id": "CFG-02",
+      "direction": "configuration_issue",
+      "title": "Permissions, IAM policy and credential changes",
+      "section": "Metrics to request",
+      "text": "Permissions, IAM policy and credential changes > Metrics to request: Error codes on storage writes; IAM and secret change log; affected regions and tenants."
+    },
+    {
+      "runbook_id": "CFG-03",
+      "direction": "configuration_issue",
+      "title": "Feature flags and regional configuration rollouts",
+      "section": "When to use",
+      "text": "Feature flags and regional configuration rollouts > When to use: A feature flag, routing table or regional configuration was changed, and failures are limited to one region (or the slice that received the change). Old and new worker versions fail equally, so a release is not the cause."
+    },
+    {
+      "runbook_id": "CFG-03",
+      "direction": "configuration_issue",
+      "title": "Feature flags and regional configuration rollouts",
+      "section": "Verification steps",
+      "text": "Feature flags and regional configuration rollouts > Verification steps: 1. List config pushes and flag changes in the last hour and which regions or tenants received them. 2. Compare affected and unaffected regions: which config values differ? 3. Turn off the flag or revert the config in the affected region; confirm recovery. 4. Add the config to the change review that runs before regional rollouts."
+    },
+    {
+      "runbook_id": "CFG-03",
+      "direction": "configuration_issue",
+      "title": "Feature flags and regional configuration rollouts",
+      "section": "Easily confused situations",
+      "text": "Feature flags and regional configuration rollouts > Easily confused situations: A config push and a code release can happen at the same time: split by version and by region. If versions fail equally and one region is affected after a config push, check the config first. A regional storage outage without any config change is a dependency problem (DEPN-01)."
+    },
+    {
+      "runbook_id": "CFG-03",
+      "direction": "configuration_issue",
+      "title": "Feature flags and regional configuration rollouts",
+      "section": "Metrics to request",
+      "text": "Feature flags and regional configuration rollouts > Metrics to request: Failure rate by region and by version; config and flag change log with target regions."
+    },
+    {
+      "runbook_id": "DEPLOY-01",
+      "direction": "deployment_regression",
+      "title": "Transcode worker release regression",
+      "section": "When to use",
+      "text": "Transcode worker release regression > When to use: A new transcode worker version was deployed shortly before failures started, and the failure rate of the new version is clearly higher than the old version. Old-version workers stay at the baseline failure rate while talking to the same storage and database."
+    },
+    {
+      "runbook_id": "DEPLOY-01",
+      "direction": "deployment_regression",
+      "title": "Transcode worker release regression",
+      "section": "Verification steps",
+      "text": "Transcode worker release regression > Verification steps: 1. Compare failure rate by worker build (for example v2.31 vs v2.30) over the same time window. 2. Diff the release: codec library upgrades, encoder flags, memory limits, new upload code paths. 3. Check error signatures that only appear on new pods (stack traces, codec exceptions, crashes). 4. If the gap is confirmed, roll back or stop the rollout, then confirm the failure rate returns to baseline."
+    },
+    {
+      "runbook_id": "DEPLOY-01",
+      "direction": "deployment_regression",
+      "title": "Transcode worker release regression",
+      "section": "Easily confused situations",
+      "text": "Transcode worker release regression > Easily confused situations: If the old and new versions fail at the same rate, a rollback will not help: look at capacity or dependencies instead. Storage latency can rise because of a release (new upload code), but if the old version is healthy against the same storage, the release is still the first thing to check. High traffic can hide a regression: always split by version."
+    },
+    {
+      "runbook_id": "DEPLOY-01",
+      "direction": "deployment_regression",
+      "title": "Transcode worker release regression",
+      "section": "Metrics to request",
+      "text": "Transcode worker release regression > Metrics to request: Failure rate by version; error logs grouped by version; rollout percentage and deploy time."
+    },
+    {
+      "runbook_id": "DEPLOY-02",
+      "direction": "deployment_regression",
+      "title": "Canary and progressive rollout failures",
+      "section": "When to use",
+      "text": "Canary and progressive rollout failures > When to use: A build is being rolled out progressively (canary pool or a percentage of pods) and failures, crashes or OOMKilled restarts are concentrated on the canary or new-build pods while the stable pool is normal."
+    },
+    {
+      "runbook_id": "DEPLOY-02",
+      "direction": "deployment_regression",
+      "title": "Canary and progressive rollout failures",
+      "section": "Verification steps",
+      "text": "Canary and progressive rollout failures > Verification steps: 1. Compare the canary pool and the stable pool: failure rate, restarts, memory usage. 2. Check OOMKilled events and memory growth on new-build pods (memory leak or higher memory per job). 3. Pause the progressive rollout; do not increase the percentage while the canary is unhealthy. 4. If the canary is the cause, roll the canary back and confirm the stable pool still serves traffic."
+    },
+    {
+      "runbook_id": "DEPLOY-02",
+      "direction": "deployment_regression",
+      "title": "Canary and progressive rollout failures",
+      "section": "Easily confused situations",
+      "text": "Canary and progressive rollout failures > Easily confused situations: OOMKilled restarts can also come from unusually large input videos (capacity). The question is whether restarts are concentrated on the new build. If canary and stable fail equally, the rollout is not the cause."
+    },
+    {
+      "runbook_id": "DEPLOY-02",
+      "direction": "deployment_regression",
+      "title": "Canary and progressive rollout failures",
+      "section": "Metrics to request",
+      "text": "Canary and progressive rollout failures > Metrics to request: Canary vs stable failure rate; restarts and memory per build; rollout percentage over time."
+    },
+    {
+      "runbook_id": "DEPLOY-03",
+      "direction": "deployment_regression",
+      "title": "Export API or client release regression",
+      "section": "When to use",
+      "text": "Export API or client release regression > When to use: A new export API (or client) version was released and requests through the new version fail validation or are rejected more often than requests through the old version. Workers and storage are healthy."
+    },
+    {
+      "runbook_id": "DEPLOY-03",
+      "direction": "deployment_regression",
+      "title": "Export API or client release regression",
+      "section": "Verification steps",
+      "text": "Export API or client release regression > Verification steps: 1. Split request failures by API version and client version. 2. Look for validation errors, schema changes, renamed parameters or changed default export presets. 3. Replay a failing request against the old API version. 4. Roll back the API release or add a compatibility shim; confirm the failure rate drops."
+    },
+    {
+      "runbook_id": "DEPLOY-03",
+      "direction": "deployment_regression",
+      "title": "Export API or client release regression",
+      "section": "Easily confused situations",
+      "text": "Export API or client release regression > Easily confused situations: Rejections with \"quota exceeded\" are a quota configuration problem (CFG-01), not an API regression. If all API versions fail equally, look further down the pipeline."
+    },
+    {
+      "runbook_id": "DEPLOY-03",
+      "direction": "deployment_regression",
+      "title": "Export API or client release regression",
+      "section": "Metrics to request",
+      "text": "Export API or client release regression > Metrics to request: Failure rate by API version and client version; top error codes per version; API deploy time."
+    },
+    {
+      "runbook_id": "DEPN-01",
+      "direction": "dependency_failure",
+      "title": "Object storage latency, timeouts and upload retries",
+      "section": "When to use",
+      "text": "Object storage latency, timeouts and upload retries > When to use: Object storage PUT/GET latency or error rate is abnormal: upload timeouts, 5xx responses, jobs stuck in upload retries. Typically both old and new worker versions are affected, and workers are not saturated (they are waiting on storage)."
+    },
+    {
+      "runbook_id": "DEPN-01",
+      "direction": "dependency_failure",
+      "title": "Object storage latency, timeouts and upload retries",
+      "section": "Verification steps",
+      "text": "Object storage latency, timeouts and upload retries > Verification steps: 1. Check storage latency (p50/p99) and error rate per region and per bucket. 2. Check the storage provider status page for regional degradation. 3. Look at job states: many jobs in RETRYING on the upload step means storage is the bottleneck. 4. Mitigate: fail over to another region or bucket, reduce retry storms with backoff, pause non-urgent uploads."
+    },
+    {
+      "runbook_id": "DEPN-01",
+      "direction": "dependency_failure",
+      "title": "Object storage latency, timeouts and upload retries",
+      "section": "Easily confused situations",
+      "text": "Object storage latency, timeouts and upload retries > Easily confused situations: A queue backlog with idle workers and upload retries is a storage problem, not capacity. A release just before the incident does not matter if both versions fail equally. 403 AccessDenied is a permission or credential configuration problem (CFG-02), not a storage outage. A storage outage can be limited to one region without any config change."
+    },
+    {
+      "runbook_id": "DEPN-01",
+      "direction": "dependency_failure",
+      "title": "Object storage latency, timeouts and upload retries",
+      "section": "Metrics to request",
+      "text": "Object storage latency, timeouts and upload retries > Metrics to request: Storage latency and 5xx rate by region; retry counts per job; failure rate by version (to rule out a release)."
+    },
+    {
+      "runbook_id": "DEPN-02",
+      "direction": "dependency_failure",
+      "title": "Metadata database errors",
+      "section": "When to use",
+      "text": "Metadata database errors > When to use: Exports fail because job state cannot be read or written: connection errors, \"too many connections\", slow queries or timeouts on the job metadata database. Workers are often idle while waiting."
+    },
+    {
+      "runbook_id": "DEPN-02",
+      "direction": "dependency_failure",
+      "title": "Metadata database errors",
+      "section": "Verification steps",
+      "text": "Metadata database errors > Verification steps: 1. Check DB connection count vs pool limit, query latency, lock waits, replication lag. 2. Find the slow or locking queries and the service that sends them. 3. Mitigate: kill runaway queries, increase the pool or connection limit, fail over to a replica. 4. Confirm job state updates succeed and the failure rate drops."
+    },
+    {
+      "runbook_id": "DEPN-02",
+      "direction": "dependency_failure",
+      "title": "Metadata database errors",
+      "section": "Easily confused situations",
+      "text": "Metadata database errors > Easily confused situations: A connection storm can be triggered by a release that opens more connections. Check whether new-version pods open more connections than old ones; if so, treat it as a release regression."
+    },
+    {
+      "runbook_id": "DEPN-02",
+      "direction": "dependency_failure",
+      "title": "Metadata database errors",
+      "section": "Metrics to request",
+      "text": "Metadata database errors > Metrics to request: DB connections, query latency, error rate, slow query log; connections per service version."
+    },
+    {
+      "runbook_id": "DEPN-03",
+      "direction": "dependency_failure",
+      "title": "Third-party publishing API and CDN failures",
+      "section": "When to use",
+      "text": "Third-party publishing API and CDN failures > When to use: Transcoding succeeds but the publish step fails because the third-party publishing API returns 5xx or times out, or workers cannot download source media from the CDN (download timeouts)."
+    },
+    {
+      "runbook_id": "DEPN-03",
+      "direction": "dependency_failure",
+      "title": "Third-party publishing API and CDN failures",
+      "section": "Verification steps",
+      "text": "Third-party publishing API and CDN failures > Verification steps: 1. Split failures by pipeline stage: source download, transcode, upload, publish. 2. Check the partner API status page and our error rate per partner endpoint. 3. Check CDN latency and timeout rate for source fetches. 4. Mitigate: queue publish retries with backoff, mark exports as \"saved, publish pending\", switch CDN origin."
+    },
+    {
+      "runbook_id": "DEPN-03",
+      "direction": "dependency_failure",
+      "title": "Third-party publishing API and CDN failures",
+      "section": "Easily confused situations",
+      "text": "Third-party publishing API and CDN failures > Easily confused situations: If only one tenant's publish target fails with 401/403, the cause is usually that tenant's credentials or permissions (CFG-02). If transcoding itself fails, look at workers or the release instead."
+    },
+    {
+      "runbook_id": "DEPN-03",
+      "direction": "dependency_failure",
+      "title": "Third-party publishing API and CDN failures",
+      "section": "Metrics to request",
+      "text": "Third-party publishing API and CDN failures > Metrics to request: Failure rate per pipeline stage; partner API error codes; CDN fetch latency and timeouts."
+    },
+    {
+      "runbook_id": "GEN-01",
+      "direction": "insufficient_evidence",
+      "title": "First 10 minutes: collect the signals that decide the triage direction",
+      "section": "When to use",
+      "text": "First 10 minutes: collect the signals that decide the triage direction > When to use: Use this when the only clear signal is that the export failure rate went up, and it is not yet known whether the cause is a release, capacity, a downstream dependency or a configuration change. Typical alert: \"export failure rate rose from 1% to 12%\", with no breakdown yet."
+    },
+    {
+      "runbook_id": "GEN-01",
+      "direction": "insufficient_evidence",
+      "title": "First 10 minutes: collect the signals that decide the triage direction",
+      "section": "Verification steps",
+      "text": "First 10 minutes: collect the signals that decide the triage direction > Verification steps: 1. Split the failure rate by worker and API version (old vs new build). A large gap points to a release regression. 2. Check queue depth, queue wait time and worker utilization. A growing backlog with saturated workers points to capacity. 3. Check latency and error rate of object storage, the metadata database, the CDN and the publishing API. 4. List configuration, quota, feature-flag and credential changes in the last hour, and check whether failures are limited to one region or tenant group. 5. Look at the error types in logs: timeouts, 403/401, 429, 5xx, OOMKilled."
+    },
+    {
+      "runbook_id": "GEN-01",
+      "direction": "insufficient_evidence",
+      "title": "First 10 minutes: collect the signals that decide the triage direction",
+      "section": "Easily confused situations",
+      "text": "First 10 minutes: collect the signals that decide the triage direction > Easily confused situations: A deploy that happened shortly before the alert is not proof of a release regression. A growing queue alone does not prove a capacity problem: workers may be idle and waiting on a slow dependency."
+    },
+    {
+      "runbook_id": "GEN-01",
+      "direction": "insufficient_evidence",
+      "title": "First 10 minutes: collect the signals that decide the triage direction",
+      "section": "Metrics to request",
+      "text": "First 10 minutes: collect the signals that decide the triage direction > Metrics to request: Per-version failure rate; worker CPU and busy slots; queue depth and wait time; storage/DB/third-party latency and error rate; recent config changes; region and tenant breakdown."
+    }
+  ]
+}
