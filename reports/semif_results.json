@@ -1,0 +1,232 @@
+{
+  "prompt": "five_way",
+  "fraction": 0.2,
+  "sizes": {
+    "test": 13,
+    "handwritten": 5,
+    "final": 5
+  },
+  "validation": {
+    "binary": {
+      "n_enough": 5,
+      "n_not": 7,
+      "recall_enough": 0.2,
+      "recall_not_enough": 1.0,
+      "balanced_accuracy": 0.6
+    },
+    "five_way": {
+      "n_enough": 5,
+      "n_not": 7,
+      "recall_enough": 1.0,
+      "recall_not_enough": 1.0,
+      "balanced_accuracy": 1.0
+    },
+    "facts": {
+      "n_enough": 5,
+      "n_not": 7,
+      "recall_enough": 1.0,
+      "recall_not_enough": 0.8571428571428571,
+      "balanced_accuracy": 0.9285714285714286
+    }
+  },
+  "datasets": {
+    "test": {
+      "decision": {
+        "classifier": {
+          "n_enough": 7,
+          "n_not": 6,
+          "recall_enough": 0.5714285714285714,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.7857142857142857
+        },
+        "SemIf": {
+          "n_enough": 7,
+          "n_not": 6,
+          "recall_enough": 0.42857142857142855,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.7142857142857143
+        },
+        "D": {
+          "n_enough": 7,
+          "n_not": 6,
+          "recall_enough": 0.8571428571428571,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.9285714285714286
+        }
+      },
+      "answers": {
+        "C+ask": {
+          "n_definite": 7,
+          "n_insufficient": 6,
+          "direction_correct": 0.5714285714285714,
+          "direction_wrong": 0.0,
+          "direction_none": 0.42857142857142855,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.25,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.3333333333333335
+        },
+        "D": {
+          "n_definite": 7,
+          "n_insufficient": 6,
+          "direction_correct": 0.8571428571428571,
+          "direction_wrong": 0.0,
+          "direction_none": 0.14285714285714285,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.16666666666666666,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.3333333333333335
+        },
+        "SemIf only": {
+          "n_definite": 7,
+          "n_insufficient": 6,
+          "direction_correct": 0.42857142857142855,
+          "direction_wrong": 0.0,
+          "direction_none": 0.5714285714285714,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.3333333333333333,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.3333333333333335
+        }
+      }
+    },
+    "handwritten": {
+      "decision": {
+        "classifier": {
+          "n_enough": 4,
+          "n_not": 1,
+          "recall_enough": 0.75,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.875
+        },
+        "SemIf": {
+          "n_enough": 4,
+          "n_not": 1,
+          "recall_enough": 0.25,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.625
+        },
+        "D": {
+          "n_enough": 4,
+          "n_not": 1,
+          "recall_enough": 1.0,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 1.0
+        }
+      },
+      "answers": {
+        "C+ask": {
+          "n_definite": 4,
+          "n_insufficient": 1,
+          "direction_correct": 0.75,
+          "direction_wrong": 0.0,
+          "direction_none": 0.25,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.0,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.0
+        },
+        "D": {
+          "n_definite": 4,
+          "n_insufficient": 1,
+          "direction_correct": 1.0,
+          "direction_wrong": 0.0,
+          "direction_none": 0.0,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.0,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.0
+        },
+        "SemIf only": {
+          "n_definite": 4,
+          "n_insufficient": 1,
+          "direction_correct": 0.25,
+          "direction_wrong": 0.0,
+          "direction_none": 0.75,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.0,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.0
+        }
+      }
+    },
+    "final": {
+      "decision": {
+        "classifier": {
+          "n_enough": 4,
+          "n_not": 1,
+          "recall_enough": 0.75,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.875
+        },
+        "SemIf": {
+          "n_enough": 4,
+          "n_not": 1,
+          "recall_enough": 0.25,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.625
+        },
+        "D": {
+          "n_enough": 4,
+          "n_not": 1,
+          "recall_enough": 0.75,
+          "recall_not_enough": 1.0,
+          "balanced_accuracy": 0.875
+        }
+      },
+      "answers": {
+        "C+ask": {
+          "n_definite": 4,
+          "n_insufficient": 1,
+          "direction_correct": 0.75,
+          "direction_wrong": 0.0,
+          "direction_none": 0.25,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.0,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.0
+        },
+        "D": {
+          "n_definite": 4,
+          "n_insufficient": 1,
+          "direction_correct": 0.75,
+          "direction_wrong": 0.0,
+          "direction_none": 0.25,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.0,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.0
+        },
+        "SemIf only": {
+          "n_definite": 4,
+          "n_insufficient": 1,
+          "direction_correct": 0.25,
+          "direction_wrong": 0.0,
+          "direction_none": 0.75,
+          "actionable": 5.0,
+          "grounded": 5.0,
+          "cites_expected_runbook": 1.0,
+          "unsupported_citations": 0.0,
+          "insufficient_commits": 0.0,
+          "missing_info_specific": 3.0
+        }
+      }
+    }
+  }
+}

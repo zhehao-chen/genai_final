@@ -99,3 +99,21 @@ def choose_followup(description, probs):
 
 def is_sufficient(direction, confidence, min_confidence=ADVICE_MIN_CONFIDENCE):
     return direction != "insufficient_evidence" and confidence >= min_confidence
+
+
+def evidence_decision(description, direction, confidence, use_semif=True):
+    """Experiment D: ask a follow-up question only if the classifier AND the SemIf decision model
+    both find the evidence insufficient. The classifier rarely advises on insufficient evidence
+    but often asks although the evidence is there (new wording), so SemIf gets a veto on asking.
+    Without a running SemIf server this is the classifier-only check (system C+ask)."""
+    if is_sufficient(direction, confidence):
+        return {"sufficient": True, "source": "classifier"}
+    if use_semif:
+        from . import semif
+        if semif.available():
+            decision = semif.decide(description)
+            if decision["choice"] == "enough":
+                return {"sufficient": True, "source": "SemIf overrides the classifier", "semif": decision}
+            return {"sufficient": False, "source": "classifier and SemIf agree", "semif": decision}
+        return {"sufficient": False, "source": "classifier (SemIf offline)"}
+    return {"sufficient": False, "source": "classifier"}

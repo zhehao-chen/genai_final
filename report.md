@@ -1,6 +1,6 @@
 # SRE Incident Triage Copilot: Final Project Report (draft)
 
-**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, and a one-time final test on 20 fresh cases (section 8.5). Section 10 lists what I would do next.
+**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), and experiment D with the SemIf decision model on a 20% sample (section 8.6). Section 10 lists what I would do next.
 
 ## 1. Objective
 
@@ -19,6 +19,7 @@ The trained classifier narrows the search, RAG finds the material, and the LLM e
 - **Retrieval:** on the held-out test set, classifier guidance puts the right runbook in the Top-3 for 94% of snapshots with a definite label, against 81% for plain BGE RAG. On 20 fresh, differently worded cases it gives no gain (88% for both), because the classifier itself drops to Macro F1 0.60 there.
 - **Direction:** gpt-4.1-mini names the right direction almost always without help (all definite test snapshots; 15 of 16 fresh cases without RAG, 16 of 16 with it), so the classifier adds little to direction accuracy.
 - **Restraint:** when the evidence is not enough, systems that always answer commit to a direction 75–100% of the time; the Copilot asks a follow-up question instead (0% on both sets). The cost is a question on 26% (test) and 38% (fresh cases) of the snapshots that did have enough evidence.
+- **Decision model (experiment D):** letting the SemIf decision model veto a follow-up question (ask only when the classifier and SemIf both find the evidence insufficient) reduced over-asking on a 20% sample (test: 3 of 7 definite snapshots asked → 1 of 7) without advising on insufficient evidence (0 of 8). SemIf alone is too cautious.
 
 ## 2. System overview
 
@@ -37,6 +38,7 @@ flowchart LR
 | Triage classifier | TF-IDF (1–2-grams) + Logistic Regression, trained on my labels | L1 features, L2 supervised learning and validation |
 | Runbook index | 13 Markdown runbooks, chunked by heading, embedded with the pretrained `bge-base-en-v1.5`, exact FAISS inner-product index (from HW5) | L3/L5 embeddings, vector RAG |
 | Guided ranking | the classifier's scores re-rank the retrieved runbooks (soft weight) | L5 RAG, L7 decisions |
+| Evidence check | the classifier's verdict, double-checked by the SemIf decision model (local Qwen3.5-4B, `semif_server.py` from HW7) | L7 decision models |
 | Workflow | LangGraph with a conditional edge (advice vs follow-up) | L6 |
 | Generation | four-section prompt with citations; OpenAI/OpenRouter or local Llama-3.2-1B | L5 few-shot, structured output |
 | UI | Streamlit | L6 |
@@ -135,6 +137,8 @@ with α = 0.3 chosen on validation (validation hit@3 rose from 0.58 to 0.69), ap
 
 Advice is generated whenever the classifier names a definite direction; when it predicts `insufficient_evidence`, the Copilot asks one question instead. (An extra 0.5 confidence gate was tested and dropped, section 8.2.) The question comes from keyword checks on the description, in which sentences such as "worker dashboards are still loading" do not count as evidence. Context decides first: a deploy without a version split → ask for the failure rate of the new and the old build; a backlog without worker data → ask about worker utilization; a config change without scope → ask about region or tenant. Otherwise the Copilot asks for the signal that would confirm the classifier's most likely direction.
 
+When the SemIf server is running (experiment D), a verdict of "insufficient" is double-checked before the Copilot asks. SemIf answers a closed question with option probabilities and generates no text: which direction is best supported by the facts stated, or "not enough evidence yet". The Copilot asks only if SemIf also picks "not enough evidence yet"; otherwise it advises. Without the server, the classifier decides alone.
+
 ### 7.3 Advice generation
 
 The prompt asks for four sections (priority direction, evidence and citations, next verification steps, missing information), using only the description and the retrieved runbooks, which are marked as data rather than instructions. The answer is post-processed to keep only these sections, and citations of runbooks that were not retrieved are flagged in the UI. A few-shot example is included for API models. The local Llama-3.2-1B copied the example's facts and citations instead of following its format in 3 of 4 runs, so the example is left out for that model.
@@ -220,6 +224,22 @@ After freezing the system I wrote 20 new cases (4 per label) in formats the gene
 - **The restraint effect holds** (0% vs 75–100%), but over-asking grows to 38% of the definite cases.
 - **20 cases are few:** one case moves accuracy by 5 points and a class recall by 25 points.
 
+### 8.6 Experiment D: SemIf as a second opinion before asking
+
+SemIf runs locally (Qwen3.5-4B, served by `semif_server.py` from HW7 with all layers on the M2 GPU: about 4–5 s per decision, against 16–35 s on the CPU). To keep the run short, I used a stratified 20% sample of every set (seed 42): 12 validation rows to choose how to ask, then 13 test, 5 handwritten and 5 fresh cases. These samples are small, so the results are indicative only.
+
+**How to ask matters.** On the validation rows, a yes/no question ("do the observations single out one direction?") made SemIf answer "no" almost always (balanced accuracy 0.60). Asking it to choose among the four concrete directions or "not enough evidence yet" worked best (1.00); an extractive "is one of these facts stated?" question came second (0.93).
+
+| 20% sample | Definite + insufficient | Definite, asked: C+ask → D | Insufficient, advised: C+ask → D | SemIf alone: definite asked |
+|---|---|---|---|---|
+| Test | 7 + 6 | 43% → 14% | 0% → 0% | 57% |
+| Handwritten | 4 + 1 | 25% → 0% | 0% → 0% | 75% |
+| Fresh cases | 4 + 1 | 25% → 25% | 0% → 0% | 75% |
+
+- **SemIf alone is too cautious:** it asks on most definite cases, so it cannot replace the classifier.
+- **As a veto on asking it helps:** it recovers cases the classifier wrongly called insufficient, so over-asking falls on test and handwritten cases and stays the same on the fresh cases, with no advice given on insufficient evidence in the sample. As a judge of "enough evidence vs not", classifier and SemIf combined reach a balanced accuracy of 0.93 / 1.00 / 0.88 (test / handwritten / fresh), against 0.79 / 0.88 / 0.88 for the classifier alone.
+- **Cost:** one SemIf call, only when the classifier says the evidence is insufficient.
+
 ## 9. Responsible AI and limitations
 
 - **Simulated data.** All incidents come from my generator, and the handwritten cases were written by the project author (with AI assistance) rather than by an independent person, so they share vocabulary with the templates. The results apply only to this synthetic setting.
@@ -233,10 +253,10 @@ After freezing the system I wrote 20 new cases (4 per label) in formats the gene
 ## 10. Next steps
 
 1. **More varied training wording.** The fresh cases show that the classifier depends on the generator's phrasing. Paraphrasing the training snapshots (for example with an LLM) and retraining would test whether more varied wording closes the gap.
-2. **Let a decision model judge "enough evidence?"** (SemIf, system D) instead of relying only on the classifier, to cut the 26–38% over-asking while keeping the restraint.
+2. **Run experiment D on all rows** (it was run on a 20% sample) to confirm that the SemIf veto cuts over-asking without advising on insufficient evidence.
 3. **Better follow-up questions:** keep the rule that picks the missing signal, but let the LLM phrase the question with the incident's details.
 4. **An independent test set** written by a classmate, and a check of the LLM judge against my own grades on a sample of answers.
 
 ## 11. Reproducibility
 
-Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42. README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).
+Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42; SemIf (Qwen3.5-4B GGUF) via `semif_server.py --gpu-layers -1`, with its decisions cached in `reports/semif_decisions.jsonl`. README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).

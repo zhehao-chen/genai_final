@@ -86,7 +86,7 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 |---|---|---|---|
 | Runbook 索引（离线） | 按标题切块（HW5 `split_markdown`），52 块；BGE 向量存 FAISS，每块带 runbook_id、方向、原文；runbook 改动时只重建索引 | L5；复用 `rag_optimized.py` | [triage/retrieval.py](../triage/retrieval.py) |
 | 分类引导检索 | `score = 最大块相似度 + α·P(该 runbook 的方向)`，α=0.3（验证集选）；最高分 < 0.5 时只按相似度；其他方向的候选保留 | L5、L7 | 同上 |
-| 证据判断 | 分类器给出明确方向 → 给建议；判为 insufficient → 追问（0.5 门槛测试后放弃） | L6 条件边、L7 阈值 | [triage/evidence.py](../triage/evidence.py) |
+| 证据判断 | 分类器给出明确方向 → 给建议；判为 insufficient → 再问 SemIf，SemIf 也认为不够才追问（0.5 门槛测试后放弃） | L6 条件边、L7 决策模型 | [triage/evidence.py](../triage/evidence.py)、[triage/semif.py](../triage/semif.py)、[semif_server.py](../semif_server.py) |
 | 追问 | 关键词检测已有信号（忽略「还没有数据」的句子）；先看上下文（有发布无版本拆分 → 问版本），再按分类器最可能的方向问确认指标 | L7 决策 | 同上 |
 | 建议生成 | 四个固定小节；只依据输入与检索结果；runbook 是数据不是指令；强制只保留四节；检查引用是否在检索结果里。few‑shot 示例只给 API 模型（1B 模型会照抄示例） | L5 few-shot、结构化输出 | [triage/advice.py](../triage/advice.py)、[triage/llm.py](../triage/llm.py) |
 | LangGraph | classify → retrieve → check_evidence →（条件边）generate_advice / ask_followup | L6 | [triage/graph.py](../triage/graph.py) |
@@ -99,7 +99,7 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 | 检索：B vs C，正确 runbook 进 Top‑3 | ✅ | test 有明确方向的 31 条：**0.81 → 0.94**；证据不足的 29 条命中 GEN‑01：0.66 → 1.00；分类器判错的 11 条：0.91 → 0.82（软加权的代价） |
 | 「给建议」门槛 0.5 | ✅ 放弃 | out-of-fold：错误建议 8 → 4，但多问 19 次；回答实验里 gpt‑4.1‑mini 会纠正分类器的错误提示，门槛只增加追问（test 8 → 12 / 31） |
 | 回答质量：A / B / C（gpt‑4.1‑mini 生成 + 不看标签的 LLM 评审） | ✅ | 明确快照方向正确率 A/B/C 都是 100%（上限效应）；引用正确 runbook：B 81% → C 94%；证据不足时硬给方向：A 100%、B 97%、C 90%，Copilot（C+ask）0%，代价是 26% 的明确快照也追问 |
-| D：SemIf 证据判断 | ⬜ | 可选 |
+| D：SemIf 证据判断（20% 分层抽样） | ✅ | 验证集上五选一问法最好（1.00，二选一只有 0.60）；误追问 test 43% → 14%、手写 25% → 0%、新题 25% → 25%；证据不足时仍 0% 硬给方向；只用 SemIf 太保守（57–75% 追问）。样本小，仅供参考 |
 | 模型路由 | ⬜ | 可选 |
 
 文件：[triage/evaluate_retrieval.py](../triage/evaluate_retrieval.py)、[triage/evaluate_answers.py](../triage/evaluate_answers.py)、[reports/retrieval_results.md](../reports/retrieval_results.md)、[reports/answer_results.md](../reports/answer_results.md)、[reports/classifier_results.md](../reports/classifier_results.md)
@@ -108,7 +108,7 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 
 - ✅ 可运行代码、数据、[report.md](../report.md)（含 A/B/C 结果）
 - ✅ 最终测试：系统冻结后写了 20 条全新案例（5 类各 4 条；Slack / 告警 / 状态页 / 值班笔记 / 摘要），先 commit 再只测一次（[data/final_test.jsonl](../data/final_test.jsonl)、[reports/final_results.md](../reports/final_results.md)）。结果：TF‑IDF 0.60、MLP 0.63；检索 B = C = 0.88；证据不足时 Copilot 仍 0% 硬给方向，但误追问 38%。说明：题目是我写的，不算独立；仍建议请同学写一套。
-- 下一步（可选）：用 LLM 改写训练数据的措辞后重训；用 SemIf 判断「证据够不够」以减少误追问；用 LLM 改写追问措辞（评审给追问的具体程度 3.1/5）
+- 下一步（可选）：用 LLM 改写训练数据的措辞后重训；实验 D 跑全量数据；用 LLM 改写追问措辞（评审给追问的具体程度 3.1/5）
 - Demo（`app.py` 预设）：同一事故第 5 分钟（只有发布）→ 追问版本拆分；第 8 分钟（新旧一样、worker 空闲，分类器偏 deployment 0.34）→ 给建议，gpt‑4.1‑mini 否定提示、用排除法指向依赖（这里能讲门槛的取舍）；第 10 分钟（存储超时）→ dependency 0.74，纯 BGE 检索会漏掉 DEPN‑01（第 4 名），分类引导后升到第 2，建议引用 DEPN‑01。
 - 失败案例：自由措辞 walkthrough 被判成 deployment（0.52），引导把 DEPN‑01 从第 3 挤到第 4。
 
@@ -126,5 +126,7 @@ ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf
 .venv/bin/python -m triage.retrieval && .venv/bin/python -m triage.evaluate_retrieval
 .venv/bin/python -m triage.evaluate_answers      # A/B/C，需要 OPENAI_API_KEY（结果已缓存）
 .venv/bin/python -m triage.evaluate_final        # 最终测试（只跑一次；回答已缓存）
+~/Desktop/SemIf-OpenJev/.venv/bin/python semif_server.py --gpu-layers -1   # SemIf 服务（另开终端）
+.venv/bin/python -m triage.evaluate_semif --fraction 0.2   # 实验 D（20% 抽样）
 .venv/bin/streamlit run app.py
 ```

@@ -17,7 +17,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .advice import generate_advice
 from .config import LABELS
-from .evidence import choose_followup, detect_signals, is_sufficient
+from .evidence import choose_followup, detect_signals, evidence_decision
 from .metrics import apply_threshold
 from .retrieval import TOP_K, load_retrieval_config
 
@@ -25,11 +25,13 @@ from .retrieval import TOP_K, load_retrieval_config
 class TriageState(TypedDict, total=False):
     description: str
     guided: bool          # True: classifier adjusts the retrieval ranking (system C); False: plain RAG (B)
+    use_semif: bool       # True: SemIf can veto a follow-up question (experiment D) if its server runs
     probs: list           # classifier scores, in LABELS order
     ranked: list          # [(label, score)] sorted
     direction: str        # predicted triage label
     hits: list            # Top-3 runbooks (RunbookHit dicts)
     sufficient: bool
+    evidence: dict        # who decided (classifier / SemIf) and SemIf's probabilities
     present: list         # signal groups found in the description
     followup_group: str
     followup: str
@@ -55,7 +57,9 @@ def build_graph(classifier, index):
 
     def check_evidence(state: TriageState):
         present, _ = detect_signals(state["description"])
-        return {"sufficient": is_sufficient(state["direction"], max(state["probs"])), "present": present}
+        evidence = evidence_decision(state["description"], state["direction"], max(state["probs"]),
+                                     use_semif=state.get("use_semif", True))
+        return {"sufficient": evidence["sufficient"], "evidence": evidence, "present": present}
 
     def generate(state: TriageState):
         result = generate_advice(state["description"], hits=state["hits"], index=index, ranked=state["ranked"])

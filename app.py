@@ -15,6 +15,7 @@ from triage.examples import EXAMPLES, combine
 from triage.graph import build_graph
 from triage.llm import backend
 from triage.retrieval import RunbookIndex, load_retrieval_config
+from triage import semif
 
 st.set_page_config(page_title="Incident Triage Copilot", layout="wide")
 
@@ -46,6 +47,14 @@ with st.sidebar:
     st.caption(f"Soft weight α = {config['alpha']:g}, used when the top classifier score ≥ {RERANK_MIN_CONFIDENCE}; "
                "below that, runbooks are ranked by similarity only. The Copilot asks a follow-up "
                "question when the classifier says the evidence is insufficient.")
+    semif_online = semif.available()
+    use_semif = st.toggle("SemIf evidence check (experiment D)", value=semif_online, disabled=not semif_online,
+                          help="When the classifier says the evidence is insufficient, the SemIf decision model "
+                               "can veto the follow-up question. Start semif_server.py to enable it.")
+    if semif_online:
+        st.success(f"SemIf decision model: online ({semif.SEMIF_URL})")
+    else:
+        st.warning("SemIf decision model: offline. The evidence check uses the classifier only.")
     st.markdown(f"**LLM:** {provider} · `{model}`")
     st.caption("Set LLM_BACKEND=ollama|openai|openrouter to switch.")
     st.divider()
@@ -73,7 +82,10 @@ def describe(node, changes):
         return ids + (" · ranking adjusted by the classifier" if any(h["boost"] for h in changes["hits"])
                       else " · similarity only")
     if node == "check_evidence":
-        return "sufficient → advice" if changes["sufficient"] else "insufficient → ask first"
+        ev = changes["evidence"]
+        semif_part = f", SemIf P(enough) = {ev['semif']['p_enough']:.2f}" if "semif" in ev else ""
+        verdict = "sufficient → advice" if changes["sufficient"] else "insufficient → ask first"
+        return f"{verdict} ({ev['source']}{semif_part})"
     if node == "generate_advice":
         return f"`{changes['llm']['model']}`, {changes['llm']['seconds']} s"
     if node == "ask_followup":
@@ -84,7 +96,11 @@ def describe(node, changes):
 def render(state):
     top, p = state["ranked"][0]
     st.subheader("1 · Triage direction")
-    if state["sufficient"]:
+    ev = state.get("evidence", {})
+    if ev.get("source", "").startswith("SemIf overrides"):
+        st.markdown(f"The classifier found the evidence insufficient ({p:.2f}), but the SemIf decision model "
+                    f"says it is enough (P = {ev['semif']['p_enough']:.2f}): the LLM decides the direction.")
+    elif state["sufficient"]:
         st.markdown(f"Investigate first: **{PRETTY[top]}** (score {p:.2f})")
     elif top == "insufficient_evidence":
         st.markdown(f"**Not enough evidence yet** (score {p:.2f}): the Copilot asks before advising.")
@@ -141,7 +157,8 @@ with right:
     elif run:
         state = {}
         with st.status("Running the triage graph…", expanded=True) as status:
-            for update in graph.stream({"description": description, "guided": guided}, stream_mode="updates"):
+            for update in graph.stream({"description": description, "guided": guided, "use_semif": use_semif},
+                                       stream_mode="updates"):
                 for node, changes in update.items():
                     state.update(changes or {})
                     st.write(f"**{NODE_LABELS[node]}** · {describe(node, changes or {})}")

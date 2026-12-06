@@ -1,0 +1,27 @@
+{
+  "prompt": "five_way",
+  "selected_by": "validation balanced accuracy",
+  "validation": {
+    "binary": {
+      "n_enough": 5,
+      "n_not": 7,
+      "recall_enough": 0.2,
+      "recall_not_enough": 1.0,
+      "balanced_accuracy": 0.6
+    },
+    "five_way": {
+      "n_enough": 5,
+      "n_not": 7,
+      "recall_enough": 1.0,
+      "recall_not_enough": 1.0,
+      "balanced_accuracy": 1.0
+    },
+    "facts": {
+      "n_enough": 5,
+      "n_not": 7,
+      "recall_enough": 1.0,
+      "recall_not_enough": 0.8571428571428571,
+      "balanced_accuracy": 0.9285714285714286
+    }
+  }
+}
