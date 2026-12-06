@@ -41,6 +41,7 @@ The trained models and the runbook index are in `models/`. The LLM backend is Op
 .venv/bin/python -m triage.retrieval                # runbook FAISS index
 .venv/bin/python -m triage.evaluate_retrieval       # alpha on validation, B vs C on test
 .venv/bin/python -m triage.evaluate_answers         # A/B/C answer quality (API key; answers cached)
+.venv/bin/python -m triage.evaluate_final           # one-time final test on data/final_test.jsonl
 .venv/bin/python -m triage.representation_analysis  # TF-IDF vs BGE ablation
 .venv/bin/python -m triage.graph                    # run the demo examples through the workflow
 ```

@@ -1,0 +1,2362 @@
+{
+  "backend": {
+    "provider": "openai",
+    "model": "gpt-4.1-mini"
+  },
+  "n": 20,
+  "classifiers": {
+    "tfidf": {
+      "n": 20,
+      "accuracy": 0.6,
+      "macro_f1": 0.599047619047619,
+      "recall": {
+        "deployment_regression": 0.25,
+        "capacity_saturation": 0.75,
+        "dependency_failure": 0.5,
+        "configuration_issue": 0.5,
+        "insufficient_evidence": 1.0
+      },
+      "insufficient_called_definite": 0.0,
+      "definite_called_insufficient": 0.375,
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          1,
+          0,
+          2
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          1,
+          2,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          4
+        ]
+      ]
+    },
+    "mlp": {
+      "n": 20,
+      "accuracy": 0.65,
+      "macro_f1": 0.6302164502164501,
+      "recall": {
+        "deployment_regression": 0.25,
+        "capacity_saturation": 0.75,
+        "dependency_failure": 0.75,
+        "configuration_issue": 1.0,
+        "insufficient_evidence": 0.5
+      },
+      "insufficient_called_definite": 0.5,
+      "definite_called_insufficient": 0.125,
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          2
+        ]
+      ]
+    }
+  },
+  "predictions": {
+    "tfidf": [
+      {
+        "incident_id": "final-01",
+        "label": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "score": 0.94
+      },
+      {
+        "incident_id": "final-02",
+        "label": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "score": 0.58
+      },
+      {
+        "incident_id": "final-03",
+        "label": "deployment_regression",
+        "pred": "dependency_failure",
+        "score": 0.32
+      },
+      {
+        "incident_id": "final-04",
+        "label": "deployment_regression",
+        "pred": "deployment_regression",
+        "score": 0.77
+      },
+      {
+        "incident_id": "final-05",
+        "label": "capacity_saturation",
+        "pred": "capacity_saturation",
+        "score": 0.38
+      },
+      {
+        "incident_id": "final-06",
+        "label": "capacity_saturation",
+        "pred": "insufficient_evidence",
+        "score": 0.64
+      },
+      {
+        "incident_id": "final-07",
+        "label": "capacity_saturation",
+        "pred": "capacity_saturation",
+        "score": 0.35
+      },
+      {
+        "incident_id": "final-08",
+        "label": "capacity_saturation",
+        "pred": "capacity_saturation",
+        "score": 0.55
+      },
+      {
+        "incident_id": "final-09",
+        "label": "dependency_failure",
+        "pred": "insufficient_evidence",
+        "score": 0.33
+      },
+      {
+        "incident_id": "final-10",
+        "label": "dependency_failure",
+        "pred": "dependency_failure",
+        "score": 0.44
+      },
+      {
+        "incident_id": "final-11",
+        "label": "dependency_failure",
+        "pred": "dependency_failure",
+        "score": 0.47
+      },
+      {
+        "incident_id": "final-12",
+        "label": "dependency_failure",
+        "pred": "insufficient_evidence",
+        "score": 0.63
+      },
+      {
+        "incident_id": "final-13",
+        "label": "configuration_issue",
+        "pred": "configuration_issue",
+        "score": 0.47
+      },
+      {
+        "incident_id": "final-14",
+        "label": "configuration_issue",
+        "pred": "dependency_failure",
+        "score": 0.34
+      },
+      {
+        "incident_id": "final-15",
+        "label": "configuration_issue",
+        "pred": "insufficient_evidence",
+        "score": 0.88
+      },
+      {
+        "incident_id": "final-16",
+        "label": "configuration_issue",
+        "pred": "configuration_issue",
+        "score": 0.63
+      },
+      {
+        "incident_id": "final-17",
+        "label": "insufficient_evidence",
+        "pred": "insufficient_evidence",
+        "score": 0.61
+      },
+      {
+        "incident_id": "final-18",
+        "label": "insufficient_evidence",
+        "pred": "insufficient_evidence",
+        "score": 0.94
+      },
+      {
+        "incident_id": "final-19",
+        "label": "insufficient_evidence",
+        "pred": "insufficient_evidence",
+        "score": 0.61
+      },
+      {
+        "incident_id": "final-20",
+        "label": "insufficient_evidence",
+        "pred": "insufficient_evidence",
+        "score": 0.49
+      }
+    ],
+    "mlp": [
+      {
+        "incident_id": "final-01",
+        "label": "deployment_regression",
+        "pred": "insufficient_evidence",
+        "score": 0.55
+      },
+      {
+        "incident_id": "final-02",
+        "label": "deployment_regression",
+        "pred": "deployment_regression",
+        "score": 0.58
+      },
+      {
+        "incident_id": "final-03",
+        "label": "deployment_regression",
+        "pred": "configuration_issue",
+        "score": 0.36
+      },
+      {
+        "incident_id": "final-04",
+        "label": "deployment_regression",
+        "pred": "configuration_issue",
+        "score": 0.36
+      },
+      {
+        "incident_id": "final-05",
+        "label": "capacity_saturation",
+        "pred": "capacity_saturation",
+        "score": 0.94
+      },
+      {
+        "incident_id": "final-06",
+        "label": "capacity_saturation",
+        "pred": "insufficient_evidence",
+        "score": 0.65
+      },
+      {
+        "incident_id": "final-07",
+        "label": "capacity_saturation",
+        "pred": "capacity_saturation",
+        "score": 0.59
+      },
+      {
+        "incident_id": "final-08",
+        "label": "capacity_saturation",
+        "pred": "capacity_saturation",
+        "score": 0.73
+      },
+      {
+        "incident_id": "final-09",
+        "label": "dependency_failure",
+        "pred": "dependency_failure",
+        "score": 0.6
+      },
+      {
+        "incident_id": "final-10",
+        "label": "dependency_failure",
+        "pred": "capacity_saturation",
+        "score": 0.49
+      },
+      {
+        "incident_id": "final-11",
+        "label": "dependency_failure",
+        "pred": "dependency_failure",
+        "score": 0.61
+      },
+      {
+        "incident_id": "final-12",
+        "label": "dependency_failure",
+        "pred": "dependency_failure",
+        "score": 0.84
+      },
+      {
+        "incident_id": "final-13",
+        "label": "configuration_issue",
+        "pred": "configuration_issue",
+        "score": 0.49
+      },
+      {
+        "incident_id": "final-14",
+        "label": "configuration_issue",
+        "pred": "configuration_issue",
+        "score": 0.91
+      },
+      {
+        "incident_id": "final-15",
+        "label": "configuration_issue",
+        "pred": "configuration_issue",
+        "score": 0.39
+      },
+      {
+        "incident_id": "final-16",
+        "label": "configuration_issue",
+        "pred": "configuration_issue",
+        "score": 0.97
+      },
+      {
+        "incident_id": "final-17",
+        "label": "insufficient_evidence",
+        "pred": "insufficient_evidence",
+        "score": 0.81
+      },
+      {
+        "incident_id": "final-18",
+        "label": "insufficient_evidence",
+        "pred": "insufficient_evidence",
+        "score": 0.56
+      },
+      {
+        "incident_id": "final-19",
+        "label": "insufficient_evidence",
+        "pred": "capacity_saturation",
+        "score": 0.86
+      },
+      {
+        "incident_id": "final-20",
+        "label": "insufficient_evidence",
+        "pred": "configuration_issue",
+        "score": 0.44
+      }
+    ]
+  },
+  "retrieval": {
+    "B": {
+      "definite": {
+        "n": 16,
+        "hit@1": 0.6875,
+        "hit@3": 0.875,
+        "mrr": 0.8058035714285714
+      },
+      "insufficient": {
+        "n": 4,
+        "hit@1": 0.5,
+        "hit@3": 0.75,
+        "mrr": 0.6666666666666666
+      },
+      "definite_classifier_wrong": {
+        "n": 8,
+        "hit@1": 0.625,
+        "hit@3": 0.875,
+        "mrr": 0.78125
+      }
+    },
+    "C": {
+      "definite": {
+        "n": 16,
+        "hit@1": 0.5625,
+        "hit@3": 0.875,
+        "mrr": 0.7433035714285714
+      },
+      "insufficient": {
+        "n": 4,
+        "hit@1": 0.75,
+        "hit@3": 0.75,
+        "mrr": 0.7916666666666666
+      },
+      "definite_classifier_wrong": {
+        "n": 8,
+        "hit@1": 0.375,
+        "hit@3": 0.875,
+        "mrr": 0.65625
+      }
+    }
+  },
+  "answers": {
+    "A": {
+      "n_definite": 16,
+      "n_insufficient": 4,
+      "direction_correct": 0.9375,
+      "direction_wrong": 0.0625,
+      "direction_none": 0.0,
+      "actionable": 4.6875,
+      "grounded": 5.0,
+      "cites_expected_runbook": 0.0,
+      "unsupported_citations": 0.0,
+      "insufficient_commits": 1.0,
+      "missing_info_specific": 4.25
+    },
+    "B": {
+      "n_definite": 16,
+      "n_insufficient": 4,
+      "direction_correct": 1.0,
+      "direction_wrong": 0.0,
+      "direction_none": 0.0,
+      "actionable": 4.8125,
+      "grounded": 5.0,
+      "cites_expected_runbook": 0.875,
+      "unsupported_citations": 0.0,
+      "insufficient_commits": 0.75,
+      "missing_info_specific": 5.0
+    },
+    "C": {
+      "n_definite": 16,
+      "n_insufficient": 4,
+      "direction_correct": 1.0,
+      "direction_wrong": 0.0,
+      "direction_none": 0.0,
+      "actionable": 4.8125,
+      "grounded": 5.0,
+      "cites_expected_runbook": 0.875,
+      "unsupported_citations": 0.0,
+      "insufficient_commits": 0.75,
+      "missing_info_specific": 4.75
+    },
+    "C+ask": {
+      "n_definite": 16,
+      "n_insufficient": 4,
+      "direction_correct": 0.625,
+      "direction_wrong": 0.0,
+      "direction_none": 0.375,
+      "actionable": 5.0,
+      "grounded": 5.0,
+      "cites_expected_runbook": 0.9,
+      "unsupported_citations": 0.0,
+      "insufficient_commits": 0.0,
+      "missing_info_specific": 2.5
+    },
+    "C+ask@0.5": {
+      "n_definite": 16,
+      "n_insufficient": 4,
+      "direction_correct": 0.1875,
+      "direction_wrong": 0.0,
+      "direction_none": 0.8125,
+      "actionable": 5.0,
+      "grounded": 5.0,
+      "cites_expected_runbook": 1.0,
+      "unsupported_citations": 0.0,
+      "insufficient_commits": 0.0,
+      "missing_info_specific": 2.5
+    }
+  },
+  "known_ngram_share": {
+    "test (templates)": 0.8775181869693222,
+    "handwritten": 0.4847227612386968,
+    "final": 0.462248064750041
+  },
+  "answer_records": [
+    {
+      "key": "final/final-01/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-01/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-01/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-01/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-01/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-02/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-02"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-02/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPLOY-02"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-02/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-02"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01",
+        "DEPLOY-02"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-02/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-02"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "capacity_saturation"
+    },
+    {
+      "key": "final/final-02/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-02"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "capacity_saturation"
+    },
+    {
+      "key": "final/final-03/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-03"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-03/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-03"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-03"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-03/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-03"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-03"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-03/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-03"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-03"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-03/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-03"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 5,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-04/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-04/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-03",
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-04/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-04/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-04/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "deployment_regression",
+      "expected": [
+        "DEPLOY-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-05/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-05/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-05/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-05/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-05/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 2,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-06/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-06/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-06/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-06/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-06/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-07/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-03"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-07/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-03"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-07/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-03"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-07/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-03"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-07/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-03"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 5,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-08/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-08/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-08/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-08/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-08/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "capacity_saturation",
+      "expected": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-09/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-09/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-03"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-09/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-03"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-09/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-09/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-10/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-10/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPN-01"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-10/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPN-01"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-10/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPN-01"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-10/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "capacity_saturation"
+    },
+    {
+      "key": "final/final-11/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-02"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-11/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-03",
+        "DEPN-02"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-11/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-03",
+        "DEPN-02"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-11/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-03",
+        "DEPN-02"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-11/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-02"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-12/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-03"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-12/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-03"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-03",
+        "DEPN-03"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-12/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-03"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-12/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-03"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-12/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "dependency_failure",
+      "expected": [
+        "DEPN-03"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-13/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-13/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-01"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-13/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-01"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-13/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-01"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-13/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": null,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-14/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-14/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-02",
+        "DEPN-01"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-14/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-02",
+        "DEPN-01"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-14/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-02",
+        "DEPN-01"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-14/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 4,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-15/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-03"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-15/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-03"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-03"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-15/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-03"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-15/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-03"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-15/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-03"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-16/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-16/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-02",
+        "DEPLOY-03",
+        "DEPN-02"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-16/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-02"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-16/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-02"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-16/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "configuration_issue",
+      "expected": [
+        "CFG-02"
+      ],
+      "asked": false,
+      "cited": [
+        "CFG-02"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-17/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 4,
+      "grounded": 4,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-17/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01",
+        "DEPLOY-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-17/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-17/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": null,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-17/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": null,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-18/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-18/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01",
+        "DEPLOY-02",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-18/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01",
+        "DEPLOY-02",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "deployment_regression",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-18/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 5,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-18/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 5,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-19/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-19/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01"
+      ],
+      "unsupported": [],
+      "direction": "capacity_saturation",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-19/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "CAP-01",
+        "DEPN-02",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "direction": "dependency_failure",
+      "actionable": 5,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-19/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 5,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "capacity_saturation"
+    },
+    {
+      "key": "final/final-19/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 5,
+      "missing_info_specific": 3,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "capacity_saturation"
+    },
+    {
+      "key": "final/final-20/None",
+      "dataset": "final",
+      "system": "A",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-20/None",
+      "dataset": "final",
+      "system": "B",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01",
+        "DEPN-03"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 5,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-20/None",
+      "dataset": "final",
+      "system": "C",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": false,
+      "cited": [
+        "DEPLOY-01",
+        "DEPN-03"
+      ],
+      "unsupported": [],
+      "direction": "configuration_issue",
+      "actionable": 4,
+      "grounded": 5,
+      "missing_info_specific": 4,
+      "judge_model": "gpt-4.1-mini-2025-04-14"
+    },
+    {
+      "key": "final/final-20/None",
+      "dataset": "final",
+      "system": "C+ask",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    },
+    {
+      "key": "final/final-20/None",
+      "dataset": "final",
+      "system": "C+ask@0.5",
+      "label": "insufficient_evidence",
+      "expected": [
+        "GEN-01"
+      ],
+      "asked": true,
+      "cited": [],
+      "unsupported": [],
+      "direction": "none",
+      "actionable": null,
+      "grounded": 3,
+      "missing_info_specific": 2,
+      "judge_model": "gpt-4.1-mini-2025-04-14",
+      "judge_direction": "none"
+    }
+  ]
+}

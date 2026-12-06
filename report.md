@@ -1,6 +1,6 @@
 # SRE Incident Triage Copilot: Final Project Report (draft)
 
-**Status:** the data, classifiers, retrieval, the LangGraph + Streamlit app and the A/B/C answer-quality experiment are complete. What remains is a fresh, independently written test set (section 10).
+**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, and a one-time final test on 20 fresh cases (section 8.5). Section 10 lists what I would do next.
 
 ## 1. Objective
 
@@ -16,9 +16,9 @@ The trained classifier narrows the search, RAG finds the material, and the LLM e
 
 **Findings in brief** (simulated data; details in section 8):
 
-- **Retrieval:** classifier guidance puts the right runbook in the Top-3 for 94% of test snapshots with a definite label, against 81% for plain BGE RAG, and the LLM cites it more often (94% vs 81%).
-- **Direction:** gpt-4.1-mini already names the right direction in every definite test snapshot without RAG or the classifier, so the classifier adds nothing to direction accuracy here.
-- **Restraint:** when the evidence is not enough, systems that always answer commit to a direction 90–100% of the time; the Copilot asks a follow-up question instead (0%). The cost is a question on 26% of the snapshots that did have enough evidence.
+- **Retrieval:** on the held-out test set, classifier guidance puts the right runbook in the Top-3 for 94% of snapshots with a definite label, against 81% for plain BGE RAG. On 20 fresh, differently worded cases it gives no gain (88% for both), because the classifier itself drops to Macro F1 0.60 there.
+- **Direction:** gpt-4.1-mini names the right direction almost always without help (all definite test snapshots; 15 of 16 fresh cases without RAG, 16 of 16 with it), so the classifier adds little to direction accuracy.
+- **Restraint:** when the evidence is not enough, systems that always answer commit to a direction 75–100% of the time; the Copilot asks a follow-up question instead (0% on both sets). The cost is a question on 26% (test) and 38% (fresh cases) of the snapshots that did have enough evidence.
 
 ## 2. System overview
 
@@ -119,7 +119,7 @@ The threshold that maximizes out-of-fold Macro F1 is 0 for both models: an extra
 | Concatenation → LR, best of 12 settings | 0.830 ± 0.099 | 3 / 3 |
 | 0.9 × TF-IDF + 0.1 × MLP probabilities | 0.823 ± 0.106 | 2 / 2 |
 
-The more weight the BGE block gets, the lower the score. Each representation therefore does the job it suits: TF-IDF + LR for triage, and BGE for matching descriptions to runbook passages, where topical similarity is exactly what is needed.
+The more weight the BGE block gets, the lower the score. (On the fresh cases of section 8.5 the gap closes: 0.60 for TF-IDF vs 0.63 for BGE + MLP, one case apart.) Each representation therefore does the job it suits: TF-IDF + LR for triage, and BGE for matching descriptions to runbook passages, where topical similarity is exactly what is needed.
 
 ## 7. Copilot integration
 
@@ -202,22 +202,40 @@ On the handwritten cases (18 definite + 6 insufficient), A picks the right direc
 - **The follow-up questions are generic.** The judge rates them 3.1/5 for specificity, against 4.5–5.0 for the missing-information lists the LLM writes. Letting the LLM phrase the chosen question with the incident's details is the obvious next step.
 - **Actionability and grounding scores saturate** (4.8–5.0 for every system). The judge is the same model as the generator and lenient, so these two scores cannot separate the systems.
 
+### 8.5 Final test on fresh cases
+
+After freezing the system I wrote 20 new cases (4 per label) in formats the generator does not produce: Slack threads, pager alerts, status-page notes, on-call notes and summaries. They include the confusing patterns, for example a release while both versions fail, or a flag flip alongside a release that really is the cause. I committed them before any model saw them (`data/final_test.jsonl`, commit 3e8f840) and scored them once with `triage/evaluate_final.py`. Only 46% of their 1–2-grams occur in the TF-IDF vocabulary (template test set: 88%, handwritten cases: 48%). The cases are unseen but not independent, because I also wrote the generator.
+
+| | Held-out test set (60) | Fresh cases (20) |
+|---|---|---|
+| TF-IDF + LR Macro F1 | 0.73 | 0.60 |
+| BGE + MLP Macro F1 | 0.62 | 0.63 |
+| Retrieval hit@3 on definite snapshots, B → C | 0.81 → 0.94 | 0.88 → 0.88 |
+| Answers, definite: correct direction (A / B / C) | 100 / 100 / 100% | 94 / 100 / 100% |
+| Answers, insufficient: commits to a direction (A / B / C / Copilot) | 100 / 97 / 90 / 0% | 100 / 75 / 75 / 0% |
+| Copilot asks although the evidence was enough | 26% | 38% |
+
+- **The lexical classifier does not transfer well to new wording.** TF-IDF + LR falls to 0.60. Its errors are mostly conservative: 6 of its 8 errors predict `insufficient_evidence`, so the Copilot asks instead of advising, and it never pushes an insufficient case to a direction. BGE + MLP is slightly better (0.63) but calls 2 of the 4 insufficient cases definite.
+- **Guided retrieval stops helping when the classifier is wrong this often.** Half of the definite cases are misclassified; hit@3 is unchanged and the mean reciprocal rank drops from 0.81 to 0.74.
+- **The restraint effect holds** (0% vs 75–100%), but over-asking grows to 38% of the definite cases.
+- **20 cases are few:** one case moves accuracy by 5 points and a class recall by 25 points.
+
 ## 9. Responsible AI and limitations
 
 - **Simulated data.** All incidents come from my generator, and the handwritten cases were written by the project author (with AI assistance) rather than by an independent person, so they share vocabulary with the templates. The results apply only to this synthetic setting.
-- **Test reuse.** I analysed the errors of an earlier data version on the test and handwritten sets before fixing the generator, so those two numbers are somewhat optimistic. A fresh set written by someone else is needed for a clean final test.
+- **Test reuse.** I analysed the errors of an earlier data version on the test and handwritten sets before fixing the generator, so those two numbers are optimistic; the fresh cases confirm this (Macro F1 0.60 against 0.73 and 0.87). The fresh set was scored once, but I wrote it, so a set written by someone else would still be a stronger test.
 - **Small held-out sets.** 60 test snapshots from 5 families: one snapshot moves a hit rate by about 3 points.
 - **Wording sensitivity.** The classifier is lexical, so new phrasings can flip its decision (section 8.3). Inputs must be in English.
 - **LLM as judge.** The judge is the same model as the generator and was not validated against human grades. The direction it extracts is the most reliable measure; its 1–5 scores saturate.
 - **Human in the loop.** The Copilot only suggests checks and shows its evidence: classifier scores, the retrieved runbooks with their scores, unsupported citations, and the signals still missing. A human decides and carries out any change.
 - **Failure modes to monitor:** advice on insufficient evidence (deployed Copilot: 0 of 29 test snapshots; systems that always answer: 90–100%) and over-asking (8 of 31 definite test snapshots got a question).
 
-## 10. Remaining work
+## 10. Next steps
 
-1. **A fresh final test set** written by someone else, scored once.
-2. **Better follow-up questions:** keep the rule that picks the missing signal, but let the LLM phrase the question with the incident's details.
-3. **Check the judge** against my own grades on a sample of answers.
-4. Optional: SemIf as the evidence check (system D) and model routing.
+1. **More varied training wording.** The fresh cases show that the classifier depends on the generator's phrasing. Paraphrasing the training snapshots (for example with an LLM) and retraining would test whether more varied wording closes the gap.
+2. **Let a decision model judge "enough evidence?"** (SemIf, system D) instead of relying only on the classifier, to cut the 26–38% over-asking while keeping the restraint.
+3. **Better follow-up questions:** keep the rule that picks the missing signal, but let the LLM phrase the question with the incident's details.
+4. **An independent test set** written by a classmate, and a check of the LLM judge against my own grades on a sample of answers.
 
 ## 11. Reproducibility
 

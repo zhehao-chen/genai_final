@@ -107,7 +107,8 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 ## 阶段 6 · 交付 🟡
 
 - ✅ 可运行代码、数据、[report.md](../report.md)（含 A/B/C 结果）
-- ⬜ 另请同学写 15–20 条全新案例，做一次性最终测试；⬜ 用 LLM 改写追问措辞（评审给追问的具体程度 3.1/5）
+- ✅ 最终测试：系统冻结后写了 20 条全新案例（5 类各 4 条；Slack / 告警 / 状态页 / 值班笔记 / 摘要），先 commit 再只测一次（[data/final_test.jsonl](../data/final_test.jsonl)、[reports/final_results.md](../reports/final_results.md)）。结果：TF‑IDF 0.60、MLP 0.63；检索 B = C = 0.88；证据不足时 Copilot 仍 0% 硬给方向，但误追问 38%。说明：题目是我写的，不算独立；仍建议请同学写一套。
+- 下一步（可选）：用 LLM 改写训练数据的措辞后重训；用 SemIf 判断「证据够不够」以减少误追问；用 LLM 改写追问措辞（评审给追问的具体程度 3.1/5）
 - Demo（`app.py` 预设）：同一事故第 5 分钟（只有发布）→ 追问版本拆分；第 8 分钟（新旧一样、worker 空闲，分类器偏 deployment 0.34）→ 给建议，gpt‑4.1‑mini 否定提示、用排除法指向依赖（这里能讲门槛的取舍）；第 10 分钟（存储超时）→ dependency 0.74，纯 BGE 检索会漏掉 DEPN‑01（第 4 名），分类引导后升到第 2，建议引用 DEPN‑01。
 - 失败案例：自由措辞 walkthrough 被判成 deployment（0.52），引导把 DEPN‑01 从第 3 挤到第 4。
 
@@ -124,5 +125,6 @@ ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf
 .venv/bin/python -m triage.evaluate_classifiers
 .venv/bin/python -m triage.retrieval && .venv/bin/python -m triage.evaluate_retrieval
 .venv/bin/python -m triage.evaluate_answers      # A/B/C，需要 OPENAI_API_KEY（结果已缓存）
+.venv/bin/python -m triage.evaluate_final        # 最终测试（只跑一次；回答已缓存）
 .venv/bin/streamlit run app.py
 ```
