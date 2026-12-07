@@ -1,6 +1,6 @@
 # SRE Incident Triage Copilot: Final Project Report (draft)
 
-**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), experiment D with the SemIf decision model on a 20% sample (section 8.6), an agent loop that investigates simulated telemetry with tools (sections 7.4 and 8.7), and cross-incident triage for several incidents in the same time window (sections 7.5 and 8.8). Section 10 lists what I would do next.
+**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), experiment D with the SemIf decision model on a 20% sample (section 8.6), an agent loop that investigates simulated telemetry with tools (sections 7.4 and 8.7), and cross-incident triage for several incidents in the same time window (sections 7.5 and 8.8).
 
 ## 1. Objective
 
@@ -199,7 +199,7 @@ flowchart TD
 
 `app.py` has the inputs on the left (alert, recent changes, logs and metrics, preset examples) and the results on the right: direction scores, the Top-3 runbooks with similarity, boost and score, then the advice or the follow-up question. A sidebar switch toggles between B and C, and a status panel shows each LangGraph step as it runs.
 
-## 8. Results so far
+## 8. Results
 
 ### 8.1 Retrieval: B vs C
 
@@ -255,7 +255,7 @@ On the handwritten cases (18 definite + 6 insufficient), A picks the right direc
 - **Direction accuracy saturates.** The simulated descriptions state the decisive facts explicitly, and gpt-4.1-mini reads them correctly even without RAG, so the classifier adds nothing to direction accuracy here. Real incident descriptions are noisier.
 - **Guidance improves grounding.** The answer cites the right runbook more often with guidance (81% → 94%), in line with the retrieval results.
 - **The clearest effect is restraint.** Every system that always answers commits to a direction on most snapshots without enough evidence; the Copilot asks instead. It also asks on 8 of 31 definite test snapshots, the deployment and configuration cases that the classifier missed.
-- **The follow-up questions are generic.** The judge rates them 3.1/5 for specificity, against 4.5–5.0 for the missing-information lists the LLM writes. Letting the LLM phrase the chosen question with the incident's details is the obvious next step.
+- **The follow-up questions are generic.** The judge rates them 3.1/5 for specificity, against 4.5–5.0 for the missing-information lists the LLM writes.
 - **Actionability and grounding scores saturate** (4.8–5.0 for every system). The judge is the same model as the generator and lenient, so these two scores cannot separate the systems.
 
 ### 8.5 Final test on fresh cases
@@ -335,15 +335,6 @@ Each of the 10 windows ran once through the cross-incident graph, which takes ab
 - **Human in the loop.** The Copilot only suggests checks and shows its evidence: classifier scores, the retrieved runbooks with their scores, unsupported citations, and the signals still missing. A human decides and carries out any change.
 - **Failure modes to monitor:** advice on insufficient evidence (deployed Copilot: 0 of 29 test snapshots; systems that always answer: 90–100%) and over-asking (8 of 31 definite test snapshots got a question).
 
-## 10. Next steps
-
-1. **More varied training wording.** The fresh cases show that the classifier depends on the generator's phrasing. Paraphrasing the training snapshots (for example with an LLM) and retraining would test whether more varied wording closes the gap.
-2. **Run experiment D on all rows** (it was run on a 20% sample) to confirm that the SemIf veto cuts over-asking without advising on insufficient evidence.
-3. **Better follow-up questions:** keep the rule that picks the missing signal, but let the LLM phrase the question with the incident's details.
-4. **An independent test set** written by a classmate, and a check of the LLM judge against my own grades on a sample of answers.
-5. **Agent loop:** calibrate SemIf's threshold on more validation incidents (the stopped cases sat just under 0.5), make the agent query only what would change its decision, and connect real telemetry.
-6. **Cross-incident triage:** windows with three or more incidents, partial overlaps (one shared cause plus an unrelated incident) and noisy timing.
-
-## 11. Reproducibility
+## 10. Reproducibility
 
 Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42; SemIf (Qwen3.5-4B GGUF) via `semif_server.py --gpu-layers -1`, with its decisions cached in `reports/semif_decisions.jsonl`. Agent runs are stored in `reports/agent_traces_*.jsonl` (the first version's in `agent_traces_test_classifier_first.jsonl`), and cross-incident runs in `reports/correlation_traces.jsonl`. README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).
