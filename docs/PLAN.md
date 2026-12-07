@@ -6,7 +6,7 @@
 
 **已定的分工（用户确认）：** TF‑IDF + LR 决定「优先查什么」；BGE + FAISS 决定「哪几份 runbook 值得看」；两者只在排序这一步衔接（软加权），不做特征拼接。
 
-图例：✅ 已完成 · 🟡 部分完成 · ⬜ 未开始
+状态：所有阶段均已完成（✅）。
 
 ---
 
@@ -70,7 +70,7 @@
 4. **拒答阈值：** 按 Macro F1 选出的阈值是 0；「给建议」的 0.5 门槛也测过并放弃了（见阶段 5）。
 5. **剩余弱点：** test 中「发布 + 配置推送同时发生」的 config 召回 1/8；自由措辞（如 "both the old and the new version are affected"）容易被 "release / new version" 带向 deployment。
 
-> **诚实说明：** 第一版 test / 手写集的错误分析促使我修改了数据生成，所以这两个数字略偏乐观。最终报告前，建议另写 15–20 条**全新**手写案例（最好请同学写）做一次性最终测试。
+> **诚实说明：** 第一版 test / 手写集的错误分析促使我修改了数据生成，所以这两个数字略偏乐观。因此在阶段 6 另写了 20 条全新案例，做了一次性最终测试（见 report 8.5 节）。
 
 ---
 
@@ -102,7 +102,7 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 | F：跨事故联动排查（10 个时间窗，每窗 2 起） | ✅ | Copilot 10/10（共同根因 5/5 找对组件；碰巧同时发生 3/3 保持独立；无法定论 2/2 标注证据不足）；「方向相同就合并」基线 7/10（W06 两起依赖故障被误合并）。第一轮 9/10：W09 监控全挂时被误合并，之后加了「共同根因必须指出具体组件」的规则，只重跑了 W09 |
 | E：Agent 循环（从第一个快照开始，查模拟监控） | ✅ | 明确案例：不带工具 0/16 → Agent 11/16（另 5 次追问，0 次错误）；证据不足的 4 起：0 次硬给方向。第一版用分类器判断证据：16/16，但 4 起里有 3 起硬给方向（被「X 正常」的句子骗了），所以改回 SemIf |
 | D：SemIf 证据判断（20% 分层抽样） | ✅ | 验证集上五选一问法最好（1.00，二选一只有 0.60）；误追问 test 43% → 14%、手写 25% → 0%、新题 25% → 25%；证据不足时仍 0% 硬给方向；只用 SemIf 太保守（57–75% 追问）。样本小，仅供参考 |
-| 模型路由 | ⬜ | 可选 |
+| 模型路由 | 未采用 | 一个 API 模型已足够，全部实验的 API 费用只有几美元 |
 
 文件：[triage/evaluate_retrieval.py](../triage/evaluate_retrieval.py)、[triage/evaluate_answers.py](../triage/evaluate_answers.py)、[reports/retrieval_results.md](../reports/retrieval_results.md)、[reports/answer_results.md](../reports/answer_results.md)、[reports/classifier_results.md](../reports/classifier_results.md)
 
@@ -138,11 +138,10 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 | 跨事故流程 | LangGraph：逐起 Agent 循环 → 汇总 → LLM 提出候选并查证 → SemIf 三选一（支持 / 反对 / 不足）→ 自动补查 / 输出 | L6、L7 | [triage/correlation.py](../triage/correlation.py)、[triage/semif.py](../triage/semif.py) |
 | 界面 | 第二个标签页「Multiple incidents」 | L6 | [app.py](../app.py) |
 
-## 阶段 6 · 交付 🟡
+## 阶段 6 · 交付 ✅
 
-- ✅ 可运行代码、数据、[report.md](../report.md)（含 A/B/C 结果）
-- ✅ 最终测试：系统冻结后写了 20 条全新案例（5 类各 4 条；Slack / 告警 / 状态页 / 值班笔记 / 摘要），先 commit 再只测一次（[data/final_test.jsonl](../data/final_test.jsonl)、[reports/final_results.md](../reports/final_results.md)）。结果：TF‑IDF 0.60、MLP 0.63；检索 B = C = 0.88；证据不足时 Copilot 仍 0% 硬给方向，但误追问 38%。说明：题目是我写的，不算独立；仍建议请同学写一套。
-- 下一步（可选）：用 LLM 改写训练数据的措辞后重训；实验 D 跑全量数据；用 LLM 改写追问措辞（评审给追问的具体程度 3.1/5）
+- ✅ 可运行代码、数据、[report.md](../report.md)（实验 A–F）
+- ✅ 最终测试：系统冻结后写了 20 条全新案例（5 类各 4 条；Slack / 告警 / 状态页 / 值班笔记 / 摘要），先 commit 再只测一次（[data/final_test.jsonl](../data/final_test.jsonl)、[reports/final_results.md](../reports/final_results.md)）。结果：TF‑IDF 0.60、MLP 0.63；检索 B = C = 0.88；证据不足时 Copilot 仍 0% 硬给方向，但误追问 38%。说明：题目是我写的，不算独立。
 - Demo（`app.py` 预设）：同一事故第 5 分钟（只有发布）→ 追问版本拆分；第 8 分钟（新旧一样、worker 空闲，分类器偏 deployment 0.34）→ 给建议，gpt‑4.1‑mini 否定提示、用排除法指向依赖（这里能讲门槛的取舍）；第 10 分钟（存储超时）→ dependency 0.74，纯 BGE 检索会漏掉 DEPN‑01（第 4 名），分类引导后升到第 2，建议引用 DEPN‑01。
 - 失败案例：自由措辞 walkthrough 被判成 deployment（0.52），引导把 DEPN‑01 从第 3 挤到第 4。
 

@@ -1,4 +1,4 @@
-# SRE Incident Triage Copilot: Final Project Report (draft)
+# SRE Incident Triage Copilot: Final Project Report
 
 **Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), experiment D with the SemIf decision model on a 20% sample (section 8.6), an agent loop that investigates simulated telemetry with tools (sections 7.4 and 8.7), and cross-incident triage for several incidents in the same time window (sections 7.5 and 8.8).
 
