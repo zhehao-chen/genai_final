@@ -51,13 +51,20 @@ NORMAL_TEXT = {
 }
 
 
+EXTRA_WORLDS = {}   # incidents of the multi-incident windows (triage/windows.py)
+
+
 @lru_cache(maxsize=1)
 def worlds():
     return generate(with_worlds=True)[1]
 
 
+def register_worlds(new_worlds):
+    EXTRA_WORLDS.update(new_worlds)
+
+
 def get_world(incident_id):
-    return worlds().get(incident_id)
+    return EXTRA_WORLDS.get(incident_id) or worlds().get(incident_id)
 
 
 def _render(signal, world):

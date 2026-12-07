@@ -1,6 +1,6 @@
 # SRE Incident Triage Copilot: Final Project Report (draft)
 
-**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), experiment D with the SemIf decision model on a 20% sample (section 8.6), and an agent loop that investigates simulated telemetry with tools (sections 7.5 and 8.7). Section 10 lists what I would do next.
+**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), experiment D with the SemIf decision model on a 20% sample (section 8.6), an agent loop that investigates simulated telemetry with tools (sections 7.4 and 8.7), and cross-incident triage for several incidents in the same time window (sections 7.5 and 8.8). Section 10 lists what I would do next.
 
 ## 1. Objective
 
@@ -21,6 +21,7 @@ The trained classifier narrows the search, RAG finds the material, and the LLM e
 - **Restraint:** when the evidence is not enough, systems that always answer commit to a direction 75–100% of the time; the Copilot asks a follow-up question instead (0% on both sets). The cost is a question on 26% (test) and 38% (fresh cases) of the snapshots that did have enough evidence.
 - **Decision model (experiment D):** letting the SemIf decision model veto a follow-up question (ask only when the classifier and SemIf both find the evidence insufficient) reduced over-asking on a 20% sample (test: 3 of 7 definite snapshots asked → 1 of 7) without advising on insufficient evidence (0 of 8). SemIf alone is too cautious.
 - **Agent loop (experiment E):** starting from the minute-5 snapshot, the LLM queries simulated metrics and release records until SemIf finds the evidence sufficient. It reaches the right direction in 11 of 16 decisive test incidents, where the Copilot without tools always asks at minute 5, and it never commits when the key data is unavailable (0 of 4). A first version that let the classifier judge the evidence reached 16 of 16 but committed in 3 of 4 of those incidents.
+- **Cross-incident triage (experiment F):** on 10 simulated windows of two incidents each, the Copilot named the shared component in all 5 windows with a common cause, kept the 3 coincidental windows apart (one pairs two dependency failures of different components) and flagged both inconclusive windows. Merging incidents whose triage direction matches gets 7 of 10. The first run scored 9 of 10; the fix (a common cause must name a concrete component) was added after seeing the error.
 
 ## 2. System overview
 
@@ -42,6 +43,7 @@ flowchart LR
 | Evidence check | the classifier's verdict, double-checked by the SemIf decision model (local Qwen3.5-4B, `semif_server.py` from HW7) | L7 decision models |
 | Workflow | LangGraph with a conditional edge (advice vs follow-up) | L6 |
 | Agent loop | the LLM calls tools (metrics, release records, runbook search) over simulated telemetry; SemIf decides when the evidence is enough | L6/L7 agents and decision models |
+| Cross-incident triage | one agent loop per incident, then an LLM with cross-incident tools (dependency map, change calendar, blast radius, component health); SemIf judges whether one common cause is supported | L6/L7 |
 | Generation | four-section prompt with citations; OpenAI/OpenRouter or local Llama-3.2-1B | L5 few-shot, structured output |
 | UI | Streamlit | L6 |
 
@@ -145,7 +147,7 @@ When the SemIf server is running (experiment D), a verdict of "insufficient" is 
 
 The prompt asks for four sections (priority direction, evidence and citations, next verification steps, missing information), using only the description and the retrieved runbooks, which are marked as data rather than instructions. The answer is post-processed to keep only these sections, and citations of runbooks that were not retrieved are flagged in the UI. A few-shot example is included for API models. The local Llama-3.2-1B copied the example's facts and citations instead of following its format in 3 of 4 runs, so the example is left out for that model.
 
-### 7.5 Agent loop
+### 7.4 Agent loop
 
 The agent loop puts an investigation between triage and the answer. TF-IDF + LR and BGE + FAISS still run first, and their output (direction scores and the Top-3 runbooks) becomes the initial incident state that the LLM reads.
 
@@ -170,6 +172,28 @@ flowchart TD
 - **Simulated telemetry.** The tools read each simulated incident's hidden state, recorded by the generator without changing the data. Readings reuse the incident's own sentences and numbers; facts the incident never mentions are filled in consistently with its scenario. In the insufficient-evidence scenarios the decisive data is unavailable (for example the per-version dashboard), so a complete investigation cannot settle the direction. Free-text incidents have no telemetry connected.
 - **Runbooks keep up with the evidence.** After every tool round, BGE + FAISS search again with the description plus the findings, and new runbooks are added to the state. Without this, the agent diagnosed a storage failure but never saw the storage runbook.
 - **Evidence check.** SemIf (five-way prompt) reads the description plus the findings, including which data was unavailable. The classifier is only the fallback when SemIf is offline, because on tool findings it is fooled by sentences such as "metadata database latency is normal", which mention dependencies. If the evidence is not enough and some relevant data has not been checked, the loop tells the LLM what to check and continues; otherwise it asks the user and lists what was checked and what was unavailable. The LLM gets at most 6 turns with tools.
+
+### 7.5 Cross-incident triage
+
+When several incidents start in the same time window, the Copilot investigates them together.
+
+```mermaid
+flowchart TD
+    A[Incidents in the same time window] --> B[Run the agent loop for each incident]
+    B --> C[Summarize symptoms, timeline and evidence]
+    C --> D[Propose candidate common root causes]
+    D --> E[Check shared dependencies, changes and blast radius]
+    E --> F{SemIf: does the evidence support a common cause?}
+    F -- key evidence missing, still checkable --> E
+    F -- supported --> G[Common root cause and evidence per incident]
+    F -- contradicted or still insufficient --> H[Keep independent investigations,<br/>note the unresolved link]
+```
+
+- **A platform with shared infrastructure.** Three export entry points (mobile app, web editor, enterprise API) share some components: mobile and web use the same worker pool, metadata database and publishing API; the enterprise API has its own pool and database; every service writes to the object storage bucket of its region.
+- **Simulated windows.** I built 10 windows of two incidents that start a few minutes apart, from the same scenario families as before. In 5 the incidents share the failing component (one regional bucket, one database, one config push, one worker release on the shared pool, one saturated pool). In 3 the causes differ; two of these pair incidents with the same triage direction but different components. In 2 the evidence cannot settle it (dashboards down; a shared deploy whose per-version data is unavailable).
+- **Steps.** The agent loop runs once per incident, in parallel. Their symptoms, timelines and findings are summarized for an LLM, which proposes candidate common causes and checks them with four tools: dependency map, change calendar, blast radius and component health. SemIf then answers a three-way question: supported, contradicted, or insufficient. When evidence is insufficient, the checks not done yet run automatically (at most twice). A supported cause becomes a report with the shared component, the evidence for each incident and what to verify next. Otherwise every incident keeps its own investigation and the report notes why the link is unresolved.
+- **Guard.** A "supported" verdict must name a concrete shared component or change; otherwise it counts as insufficient. I added this after the first run (section 8.8).
+- **App.** A second tab, "Multiple incidents", runs a chosen window and shows each incident's own result, the cross-incident checks, the verdicts and the outcome.
 
 ### 7.6 Streamlit app
 
@@ -283,6 +307,22 @@ Each of the 20 test incidents starts from its first snapshot (minute 3–5), whe
 - **Cost:** about 9 tool calls, 3 LLM turns, 1 SemIf call and 25 s per incident. The LLM tends to query almost every dashboard in its first turn rather than only the ones that would change its decision. The advice cites an expected runbook in 9 of the 11 advised test incidents (validation: 8 of 16; the agent often cites the general runbook of the right direction instead of the scenario's specific one) and never cites a runbook it has not seen.
 - **Caveat:** the telemetry is simulated, complete and consistent with the incident. Real dashboards are noisier, slower and sometimes contradictory.
 
+### 8.8 Experiment F: cross-incident triage
+
+Each of the 10 windows ran once through the cross-incident graph, which takes about 80 s per window. The baseline merges two incidents when their own investigations name the same direction.
+
+| Windows | Copilot | Same-direction baseline |
+|---|---|---|
+| Common cause (5) | 5 with the right shared component | 3 merged (no component named) |
+| Coincidental (3) | 3 kept apart | 2 kept apart |
+| Inconclusive (2) | 2 kept apart, both flagged as insufficient evidence | 2 kept apart |
+| **Total** | **10 / 10** (first run 9 / 10) | 7 / 10 |
+
+- **Cross-incident checks settle what single incidents cannot.** In W02 both per-incident investigations ended with a follow-up question, but the health check of the shared database showed connection errors in both services. In W05 one incident was unsettled until the shared pool showed saturation.
+- **The same direction is not the same cause.** In W06 both incidents are dependency failures, one in the eu-west-1 storage bucket and one in the enterprise database. The baseline merged them; the Copilot found that they share no failing component.
+- **One error, then a guard.** In the first run, W09 (all dashboards down, every health check unavailable) was merged: the LLM proposed "every shared component failed at once" without naming one, and SemIf accepted it (0.77). After adding the concrete-component guard, I re-ran only W09, which was then kept apart as insufficient. The 10 / 10 therefore includes one fix made after seeing the test result.
+- **Caveat:** I designed the windows myself, they are few, and their signals are clean. Real windows have more incidents, partial overlaps and noisy timing.
+
 ## 9. Responsible AI and limitations
 
 - **Simulated data.** All incidents come from my generator, and the handwritten cases were written by the project author (with AI assistance) rather than by an independent person, so they share vocabulary with the templates. The results apply only to this synthetic setting.
@@ -290,6 +330,7 @@ Each of the 20 test incidents starts from its first snapshot (minute 3–5), whe
 - **Small held-out sets.** 60 test snapshots from 5 families: one snapshot moves a hit rate by about 3 points.
 - **Wording sensitivity.** The classifier is lexical, so new phrasings can flip its decision (section 8.3). Inputs must be in English.
 - **LLM as judge.** The judge is the same model as the generator and was not validated against human grades. The direction it extracts is the most reliable measure; its 1–5 scores saturate.
+- **Hand-designed windows.** The 10 cross-incident windows were written by me with clear shared or separate causes; they show that the cross-incident loop works, not how often it would be right in production.
 - **Simulated telemetry.** The agent's tools read an idealized, internally consistent world; experiment E shows the loop works, not how it would do against real dashboards. Each agent run was done once, and LLM outputs vary between runs.
 - **Human in the loop.** The Copilot only suggests checks and shows its evidence: classifier scores, the retrieved runbooks with their scores, unsupported citations, and the signals still missing. A human decides and carries out any change.
 - **Failure modes to monitor:** advice on insufficient evidence (deployed Copilot: 0 of 29 test snapshots; systems that always answer: 90–100%) and over-asking (8 of 31 definite test snapshots got a question).
@@ -301,7 +342,8 @@ Each of the 20 test incidents starts from its first snapshot (minute 3–5), whe
 3. **Better follow-up questions:** keep the rule that picks the missing signal, but let the LLM phrase the question with the incident's details.
 4. **An independent test set** written by a classmate, and a check of the LLM judge against my own grades on a sample of answers.
 5. **Agent loop:** calibrate SemIf's threshold on more validation incidents (the stopped cases sat just under 0.5), make the agent query only what would change its decision, and connect real telemetry.
+6. **Cross-incident triage:** windows with three or more incidents, partial overlaps (one shared cause plus an unrelated incident) and noisy timing.
 
 ## 11. Reproducibility
 
-Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42; SemIf (Qwen3.5-4B GGUF) via `semif_server.py --gpu-layers -1`, with its decisions cached in `reports/semif_decisions.jsonl`. Agent runs are stored in `reports/agent_traces_*.jsonl` (the first version's in `agent_traces_test_classifier_first.jsonl`). README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).
+Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42; SemIf (Qwen3.5-4B GGUF) via `semif_server.py --gpu-layers -1`, with its decisions cached in `reports/semif_decisions.jsonl`. Agent runs are stored in `reports/agent_traces_*.jsonl` (the first version's in `agent_traces_test_classifier_first.jsonl`), and cross-incident runs in `reports/correlation_traces.jsonl`. README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).

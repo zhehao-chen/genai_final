@@ -90,3 +90,32 @@ def decide(description, prompt=None, timeout=300):
     p_enough = float(sum(p for option, p in probs.items() if option in enough_ids))
     return {"choice": "enough" if p_enough >= 0.5 else "not_enough", "p_enough": p_enough,
             "option": result["choice"], "probabilities": probs, "prompt": prompt, "seconds": result.get("seconds")}
+
+
+# Cross-incident verdict (multi-incident windows): does the evidence support ONE common root cause?
+CORRELATION_QUESTION = ("Several incidents on a video-export platform started in the same time window. Given each "
+                        "incident's evidence and the cross-incident checks (shared dependencies, change calendar, "
+                        "blast radius, health of shared components): does the evidence support ONE common root cause?")
+CORRELATION_OPTIONS = [
+    {"id": "supported", "description": "Yes. One shared component or change explains every incident: the incidents "
+                                       "use the same failing dependency, worker pool, release or config change, the "
+                                       "timing lines up, and each incident's own evidence points to it."},
+    {"id": "contradicted", "description": "No. The incidents have different causes: their evidence points to "
+                                          "different components or changes, or the components they share are "
+                                          "healthy."},
+    {"id": "insufficient", "description": "Not yet. A common cause is plausible, but the key evidence is missing or "
+                                          "unavailable (for example the health of the shared component or the "
+                                          "failure rate per version)."},
+]
+
+
+def decide_correlation(evidence, timeout=300):
+    """Return {"choice": "supported"|"contradicted"|"insufficient", "probabilities"}; raises if the server is down."""
+    body = json.dumps({"state": {"cross_incident_evidence": evidence}, "question": CORRELATION_QUESTION,
+                       "options": CORRELATION_OPTIONS}).encode()
+    request = urllib.request.Request(f"{SEMIF_URL}/decide", data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        result = json.loads(response.read())
+    if "error" in result:
+        raise RuntimeError(result["error"])
+    return {"choice": result["choice"], "probabilities": result["probabilities"], "seconds": result.get("seconds")}

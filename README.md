@@ -7,7 +7,9 @@ A course final project. Given what is visible in the first 5-10 minutes of an in
 3. an LLM writes cited next steps, or the Copilot asks one follow-up question when the evidence is not enough;
    the SemIf decision model (optional) gives a second opinion before the Copilot asks;
 4. optionally, an **agent loop** lets the LLM investigate first: it calls tools (metrics, release records,
-   runbook search) over simulated telemetry until SemIf finds the evidence sufficient.
+   runbook search) over simulated telemetry until SemIf finds the evidence sufficient;
+5. for several incidents in the same time window, **cross-incident triage** runs the agent loop per incident and
+   then checks shared dependencies, changes, blast radius and component health for one common root cause.
 
 * **[report.md](report.md)**: project report (draft)
 * **[docs/PLAN.md](docs/PLAN.md)**: plan, course concepts and software per step, status
@@ -57,6 +59,8 @@ The trained models and the runbook index are in `models/`. The LLM backend is Op
 .venv/bin/python -m triage.evaluate_semif           # experiment D (needs semif_server.py running)
 .venv/bin/python -m triage.evaluate_agent --split test  # experiment E: agent loop (API key; SemIf used if running)
 .venv/bin/python -m triage.agent                    # run three simulated incidents through the agent loop
+.venv/bin/python -m triage.evaluate_correlation     # experiment F: cross-incident triage on 10 windows
+.venv/bin/python -m triage.correlation              # run the first three windows with live output
 .venv/bin/python -m triage.representation_analysis  # TF-IDF vs BGE ablation
 .venv/bin/python -m triage.graph                    # run the demo examples through the workflow
 ```

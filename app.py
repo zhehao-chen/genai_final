@@ -4,15 +4,19 @@ TF-IDF + LR decides what to check first, BGE + FAISS finds the runbooks worth re
 (ranking adjusted by the classifier), and the LLM writes cited next steps, or the
 workflow asks one follow-up question when the evidence is not enough. With the agent loop on,
 the LLM first investigates with tools (simulated telemetry) and SemIf checks the evidence.
+The second tab investigates several incidents of the same time window together.
 
 Run:  .venv/bin/streamlit run app.py
 """
+import json
+
 import pandas as pd
 import streamlit as st
 
 from triage.classifier import load_classifier
 from triage.config import ADVICE_MIN_CONFIDENCE, RERANK_MIN_CONFIDENCE
 from triage import agent as agent_loop
+from triage import correlation, windows
 from triage.examples import EXAMPLES, SIMULATED, combine, first_snapshot
 from triage.graph import build_graph
 from triage.llm import backend, supports_tools
@@ -34,10 +38,11 @@ def resources():
     classifier = load_classifier()   # default chosen by grouped CV: TF-IDF + LR
     index = RunbookIndex()           # rebuilt automatically only if a runbook changed
     agent_graph = agent_loop.build_agent_graph(classifier, index) if supports_tools() else None
-    return classifier, index, build_graph(classifier, index), agent_graph
+    correlation_graph = correlation.build_correlation_graph(classifier, index) if supports_tools() else None
+    return classifier, index, build_graph(classifier, index), agent_graph, correlation_graph
 
 
-classifier, index, graph, agent_graph = resources()
+classifier, index, graph, agent_graph, correlation_graph = resources()
 config = load_retrieval_config()
 provider, model = backend()
 
@@ -183,46 +188,101 @@ def render_agent(state):
                    f"{', '.join(gap['unavailable']) or 'none'}")
 
 
-left, right = st.columns([2, 3], gap="large")
-with left:
-    st.selectbox("Load an example", list(SIMULATED) + list(EXAMPLES), index=None,
-                 placeholder="Choose an example…", key="example", on_change=load_example)
-    world_id = st.session_state.get("world_id")
-    if use_agent:
-        st.caption(f"Telemetry: simulated incident {world_id} connected" if world_id else "Telemetry: not connected")
-    st.text_area("Alert summary", key="alert", height=80)
-    st.text_area("Recent changes", key="changes", height=80)
-    st.text_area("Logs and metrics", key="logs", height=150)
-    run = st.button("Triage", type="primary", width="stretch")
-    st.caption("Write in English: the classifier and the BGE model work on English text.")
+def render_window(state):
+    st.subheader("1 · Each incident on its own (agent loop)")
+    for incident_id, r in state["results"].items():
+        with st.expander(f"{incident_id}: {'advice' if r['outcome'] == 'advice' else 'asked a follow-up question'}"):
+            if r["outcome"] == "advice":
+                st.markdown(r["answer"])
+            else:
+                st.info(r["followup"])
+            st.caption("Evidence checked: " + "; ".join(f"{f['metric']} ({f['status']})" for f in r["findings"]))
+    st.subheader("2 · Cross-incident checks")
+    if state["findings"]:
+        st.dataframe(pd.DataFrame([{"Check": f["check"], "Added automatically": "yes" if f.get("automatic") else "",
+                                    "Result": json.dumps(f["result"])[:400]} for f in state["findings"]]),
+                     hide_index=True, width="stretch")
+    st.caption("Verdicts: " + "; ".join(f"{v['source']}: {v['choice']}" + (f" ({v['guard']})" if v.get("guard") else "")
+                                       for v in state["verdicts"]))
+    st.subheader("3 · Result")
+    report = state["report"]
+    if state["outcome"] == "common":
+        st.success(f"Common root cause: {report.get('hypothesis', '')} (component: {report.get('component')})")
+        for incident_id, ev in (report.get("per_incident_evidence") or {}).items():
+            st.markdown(f"- **{incident_id}**: {ev}")
+        if report.get("verify_next"):
+            st.markdown("**Verify next**\n" + "\n".join(f"{i + 1}. {step}" for i, step in enumerate(report["verify_next"])))
+    else:
+        st.info(f"Keep the investigations independent ({state['reason']}). {report['note']}")
+        if report.get("candidates"):
+            st.caption("Candidates considered: " + "; ".join(report["candidates"]))
 
-description = combine(st.session_state.get("alert", ""), st.session_state.get("changes", ""),
-                      st.session_state.get("logs", ""))
-with right:
-    if run and not description:
-        st.warning("Describe the incident first.")
-    elif run and use_agent:
-        with st.status("Running the agent loop…", expanded=True) as status:
-            state = agent_loop.run(agent_graph, description, world_id,
-                                   on_update=lambda n, c: st.write(f"**{n}** · {agent_loop.describe(n, c)}"))
-            status.update(label="Agent loop complete", state="complete", expanded=False)
-        st.session_state.result = {**state, "mode": "agent"}
-    elif run:
-        state = {}
-        with st.status("Running the triage graph…", expanded=True) as status:
-            for update in graph.stream({"description": description, "guided": guided, "use_semif": use_semif},
-                                       stream_mode="updates"):
-                for node, changes in update.items():
-                    state.update(changes or {})
-                    st.write(f"**{NODE_LABELS[node]}** · {describe(node, changes or {})}")
-            status.update(label="Triage complete", state="complete", expanded=False)
-        st.session_state.result = state
-    if st.session_state.get("result"):
-        result = st.session_state.result
-        render_agent(result) if result.get("mode") == "agent" else render(result)
-    elif not run:
-        st.info("Load an example or describe an incident, then press **Triage**.")
 
-with st.expander("LangGraph workflow (Mermaid)"):
-    shown = agent_graph if use_agent and agent_graph is not None else graph
-    st.code(shown.get_graph().draw_mermaid(), language="mermaid")
+single_tab, multi_tab = st.tabs(["Single incident", "Multiple incidents (same time window)"])
+with single_tab:
+    left, right = st.columns([2, 3], gap="large")
+    with left:
+        st.selectbox("Load an example", list(SIMULATED) + list(EXAMPLES), index=None,
+                     placeholder="Choose an example…", key="example", on_change=load_example)
+        world_id = st.session_state.get("world_id")
+        if use_agent:
+            st.caption(f"Telemetry: simulated incident {world_id} connected" if world_id else "Telemetry: not connected")
+        st.text_area("Alert summary", key="alert", height=80)
+        st.text_area("Recent changes", key="changes", height=80)
+        st.text_area("Logs and metrics", key="logs", height=150)
+        run = st.button("Triage", type="primary", width="stretch")
+        st.caption("Write in English: the classifier and the BGE model work on English text.")
+
+    description = combine(st.session_state.get("alert", ""), st.session_state.get("changes", ""),
+                          st.session_state.get("logs", ""))
+    with right:
+        if run and not description:
+            st.warning("Describe the incident first.")
+        elif run and use_agent:
+            with st.status("Running the agent loop…", expanded=True) as status:
+                state = agent_loop.run(agent_graph, description, world_id,
+                                       on_update=lambda n, c: st.write(f"**{n}** · {agent_loop.describe(n, c)}"))
+                status.update(label="Agent loop complete", state="complete", expanded=False)
+            st.session_state.result = {**state, "mode": "agent"}
+        elif run:
+            state = {}
+            with st.status("Running the triage graph…", expanded=True) as status:
+                for update in graph.stream({"description": description, "guided": guided, "use_semif": use_semif},
+                                           stream_mode="updates"):
+                    for node, changes in update.items():
+                        state.update(changes or {})
+                        st.write(f"**{NODE_LABELS[node]}** · {describe(node, changes or {})}")
+                status.update(label="Triage complete", state="complete", expanded=False)
+            st.session_state.result = state
+        if st.session_state.get("result"):
+            result = st.session_state.result
+            render_agent(result) if result.get("mode") == "agent" else render(result)
+        elif not run:
+            st.info("Load an example or describe an incident, then press **Triage**.")
+
+    with st.expander("LangGraph workflow (Mermaid)"):
+        shown = agent_graph if use_agent and agent_graph is not None else graph
+        st.code(shown.get_graph().draw_mermaid(), language="mermaid")
+
+with multi_tab:
+    if correlation_graph is None:
+        st.warning("Cross-incident triage needs an API model with tool calling (set OPENAI_API_KEY or OPENROUTER_API_KEY).")
+    else:
+        names = {f"{w['id']} · {w['title']}": w["id"] for w in windows.windows()}
+        window = windows.get_window(names[st.selectbox("Simulated time window", list(names), key="window_choice")])
+        for column, incident in zip(st.columns(len(window["incidents"])), window["incidents"]):
+            with column:
+                st.markdown(f"**{incident['incident_id']}** · started {incident['started']}")
+                st.caption(incident["description"])
+        if st.button("Investigate together", type="primary", key="run_window"):
+            with st.status("Running the cross-incident investigation…", expanded=True) as status:
+                state = correlation.run(correlation_graph, window["id"],
+                                        on_update=lambda n, c: st.write(f"**{n}** · {correlation.describe(n, c)}"))
+                status.update(label="Cross-incident investigation complete", state="complete", expanded=False)
+            st.session_state.window_result = {**state, "window_id": window["id"]}
+        result = st.session_state.get("window_result")
+        if result and result["window_id"] == window["id"]:
+            render_window(result)
+        st.caption("Each incident is first investigated on its own by the agent loop. Then the Copilot checks shared "
+                   "dependencies, the change calendar, the blast radius and component health, and SemIf decides "
+                   "whether the evidence supports one common root cause.")

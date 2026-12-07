@@ -99,6 +99,7 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 | 检索：B vs C，正确 runbook 进 Top‑3 | ✅ | test 有明确方向的 31 条：**0.81 → 0.94**；证据不足的 29 条命中 GEN‑01：0.66 → 1.00；分类器判错的 11 条：0.91 → 0.82（软加权的代价） |
 | 「给建议」门槛 0.5 | ✅ 放弃 | out-of-fold：错误建议 8 → 4，但多问 19 次；回答实验里 gpt‑4.1‑mini 会纠正分类器的错误提示，门槛只增加追问（test 8 → 12 / 31） |
 | 回答质量：A / B / C（gpt‑4.1‑mini 生成 + 不看标签的 LLM 评审） | ✅ | 明确快照方向正确率 A/B/C 都是 100%（上限效应）；引用正确 runbook：B 81% → C 94%；证据不足时硬给方向：A 100%、B 97%、C 90%，Copilot（C+ask）0%，代价是 26% 的明确快照也追问 |
+| F：跨事故联动排查（10 个时间窗，每窗 2 起） | ✅ | Copilot 10/10（共同根因 5/5 找对组件；碰巧同时发生 3/3 保持独立；无法定论 2/2 标注证据不足）；「方向相同就合并」基线 7/10（W06 两起依赖故障被误合并）。第一轮 9/10：W09 监控全挂时被误合并，之后加了「共同根因必须指出具体组件」的规则，只重跑了 W09 |
 | E：Agent 循环（从第一个快照开始，查模拟监控） | ✅ | 明确案例：不带工具 0/16 → Agent 11/16（另 5 次追问，0 次错误）；证据不足的 4 起：0 次硬给方向。第一版用分类器判断证据：16/16，但 4 起里有 3 起硬给方向（被「X 正常」的句子骗了），所以改回 SemIf |
 | D：SemIf 证据判断（20% 分层抽样） | ✅ | 验证集上五选一问法最好（1.00，二选一只有 0.60）；误追问 test 43% → 14%、手写 25% → 0%、新题 25% → 25%；证据不足时仍 0% 硬给方向；只用 SemIf 太保守（57–75% 追问）。样本小，仅供参考 |
 | 模型路由 | ⬜ | 可选 |
@@ -120,6 +121,22 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 | RAG 跟上新证据 | 每轮工具调用后用「描述 + 新证据」重新检索，新 runbook 补进状态 | L5 RAG | 同上 |
 | 证据判断 | SemIf（五选一问法）读「描述 + 工具结果 + 查不到的数据」；SemIf 离线时用分类器兜底 | L7 决策模型 | 同上 |
 | 界面 | 侧栏「Agent loop with tools」开关；4 个带模拟监控的示例；调查过程表 | L6 | [app.py](../app.py) |
+
+## 阶段 8 · 跨事故联动排查 ✅
+
+```
+同一时间窗内的多起事故 → 逐起运行 Agent 循环（并行）→ 汇总症状、时间线和已查证据
+→ [提出候选共同根因 → 查共同依赖、变更和影响范围 → SemIf：证据支持共同根因吗？]
+   支持 → 输出共同根因假设和每起事故的证据；缺关键证据且还能查 → 自动补查后再判断；
+   反对或仍不足 → 保留独立排查，标注未解关联
+```
+
+| 组件 | 实现 | 知识点 | 文件 |
+|---|---|---|---|
+| 多服务模拟 | 移动端 / 网页 / 企业 API 三个导出入口；共享 worker 池、元数据库、发布 API；按区域的存储桶；10 个时间窗（共同根因 5、碰巧同时 3、无法定论 2） | L4b 模拟数据 | [triage/windows.py](../triage/windows.py) |
+| 跨事故工具 | 依赖关系图、变更日历、影响范围、共享组件健康度 | L6 工具调用 | 同上 |
+| 跨事故流程 | LangGraph：逐起 Agent 循环 → 汇总 → LLM 提出候选并查证 → SemIf 三选一（支持 / 反对 / 不足）→ 自动补查 / 输出 | L6、L7 | [triage/correlation.py](../triage/correlation.py)、[triage/semif.py](../triage/semif.py) |
+| 界面 | 第二个标签页「Multiple incidents」 | L6 | [app.py](../app.py) |
 
 ## 阶段 6 · 交付 🟡
 
@@ -147,5 +164,6 @@ ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf
 .venv/bin/python -m triage.evaluate_semif --fraction 0.2   # 实验 D（20% 抽样）
 .venv/bin/python -m triage.evaluate_agent --split val       # 实验 E：先在验证集检查设计
 .venv/bin/python -m triage.evaluate_agent --split test      # 实验 E：test（结果已缓存）
+.venv/bin/python -m triage.evaluate_correlation             # 实验 F：跨事故（结果已缓存）
 .venv/bin/streamlit run app.py
 ```
