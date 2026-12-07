@@ -3,7 +3,7 @@
 A course final project (Generative AI). An incident Copilot for a simulated video-export platform: from what is visible in the first 5–10 minutes of an incident, a classifier I trained decides what to investigate first, RAG finds the runbooks worth reading, and an LLM writes cited next steps, or asks one follow-up question when the evidence is not enough. On top of that, an agent loop investigates simulated telemetry with tools, and a cross-incident step decides whether several incidents in the same time window share one root cause.
 
 * **Report:** [report.md](report.md): data, models, experiments A–F, results and limitations
-* **Plan:** [docs/PLAN.md](docs/PLAN.md): every step with its course concepts and software (in Chinese)
+* **Plan:** [docs/PLAN.md](docs/PLAN.md): every step with its course concepts and software
 * **Repository:** https://github.com/zhehao-chen/genai_final
 
 ## How it works

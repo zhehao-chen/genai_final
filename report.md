@@ -2,6 +2,8 @@
 
 **Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), experiment D with the SemIf decision model on a 20% sample (section 8.6), an agent loop that investigates simulated telemetry with tools (sections 7.4 and 8.7), and cross-incident triage for several incidents in the same time window (sections 7.5 and 8.8).
 
+**Related files:** [project plan with course concepts and software (docs/PLAN.md)](docs/PLAN.md) · [screenshots of the app (README)](README.md#screenshots), image files in [docs/screenshots/](docs/screenshots/) · [README](README.md) · [GitHub repository](https://github.com/zhehao-chen/genai_final)
+
 ## 1. Objective
 
 In the first minutes of an incident, the on-call engineer has to decide where to look first. My project builds a Copilot for a simulated video-export service (export API → job queue → transcode workers → object storage → publish step). From what is visible 5–10 minutes into an incident, it:
@@ -204,7 +206,7 @@ flowchart TD
 
 ### 7.6 Streamlit app
 
-`app.py` has the inputs on the left (alert, recent changes, logs and metrics, preset examples) and the results on the right: direction scores, the Top-3 runbooks with similarity, boost and score, then the advice or the follow-up question. A sidebar switch toggles between B and C, and a status panel shows each LangGraph step as it runs.
+`app.py` has two tabs. In the single-incident tab, the inputs are on the left (alert, recent changes, logs and metrics, preset examples) and the results on the right: direction scores, the Top-3 runbooks with similarity, boost and score, then the advice or the follow-up question; with the agent loop switched on, an investigation table lists every tool call and reading. Sidebar switches toggle between B and C, the SemIf evidence check and the agent loop, and a status panel shows each LangGraph step as it runs. The second tab runs a simulated time window through cross-incident triage. Screenshots of both tabs, with captions: [README, Screenshots](README.md#screenshots); image files: [docs/screenshots/](docs/screenshots/).
 
 ## 8. Results
 

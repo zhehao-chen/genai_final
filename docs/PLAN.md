@@ -1,153 +1,155 @@
-# Final Project Plan · SRE Incident Triage Copilot
+# Project Plan · SRE Incident Triage Copilot
 
-做一个模拟「视频导出服务」的事故排查助手。用户输入告警、最近变更和日志摘要；**自己训练的 TF‑IDF + LR 分类器**判断优先排查发布、容量、依赖还是配置；**BGE + FAISS** 在 runbook 库里找相关段落，并按分类结果调整排名；证据足够时 LLM 给出带引用的排查建议，证据不足时追问一个最关键的指标。
+An incident triage assistant for a simulated video-export service. The user enters an alert, recent changes and a log summary; a **TF-IDF + LR classifier trained on my labels** decides whether to check a release, capacity, a dependency or a configuration change first; **BGE + FAISS** finds the relevant runbook passages, with the ranking adjusted by the classifier; with enough evidence an LLM writes cited troubleshooting advice, otherwise the Copilot asks for the one metric that matters most.
 
-**研究问题：** 相比直接问 LLM（A）和纯 BGE RAG（B），用自训练分类器引导检索（C）能否提高 runbook 命中率和排查建议质量？
+**Research question:** compared with asking an LLM directly (A) and with plain BGE RAG (B), does retrieval guided by the trained classifier (C) raise the runbook hit rate and the quality of the advice?
 
-**已定的分工（用户确认）：** TF‑IDF + LR 决定「优先查什么」；BGE + FAISS 决定「哪几份 runbook 值得看」；两者只在排序这一步衔接（软加权），不做特征拼接。
+**Division of labor (decided):** TF-IDF + LR decides *what to check first*; BGE + FAISS decides *which runbooks are worth reading*; the two meet only in the ranking (soft weighting), with no feature fusion.
 
-状态：所有阶段均已完成（✅）。
+Status: all stages are complete (✅). Each table lists what was built, the course concepts it uses and the files.
 
 ---
 
-## 0. 环境与软件总表
+## 0. Software
 
-| 软件 / 库 | 用途 | 对应课程 |
+| Software / library | Use | Course |
 |---|---|---|
-| Python 3.12 + venv（`.venv/`） | 项目环境（3.15 暂无稳定 PyTorch wheel） | L4a 可复现工程 |
-| pandas / JSONL | 事故数据存储与检查 | L1、L4b |
-| scikit-learn | TF‑IDF、Logistic Regression、Macro F1、混淆矩阵 | L1、L2、L4b |
-| Ollama + `bge-base-en-v1.5` | 文本 embedding（与 HW5 同一模型） | L3、L5 |
-| PyTorch | 对照模型 BGE + MLP（logits、交叉熵、反向传播、Adam） | L2 |
-| FAISS（`IndexFlatIP`） | runbook 向量检索（沿用 HW5 `rag_optimized.py` 的切块和索引） | L5 |
-| LangGraph | 分类 → 检索 → 证据判断 → 建议/追问（条件边，沿用 HW7 `7-2.py` 写法） | L6 |
-| Streamlit | Demo 界面（沿用 HW7 的状态面板写法） | L6 |
-| OpenAI / OpenRouter / Ollama `Llama-3.2-1B` | 生成建议；`LLM_BACKEND` 切换 | L5、L7 |
-| SemIf（`semif_server.py`） | 可选：证据是否足够的决策模型（实验 D） | L7 |
-| Matplotlib | 训练曲线、混淆矩阵 | L2、L4b |
-| Git / GitHub（`zhehao-chen/genai_final`） | 版本管理 | L4a |
+| Python 3.12 + venv (`.venv/`) | project environment (Python 3.15 has no stable PyTorch wheel yet) | L4a reproducible engineering |
+| pandas / JSONL | storing and checking incident data | L1, L4b |
+| scikit-learn | TF-IDF, Logistic Regression, Macro F1, confusion matrices | L1, L2, L4b |
+| Ollama + `bge-base-en-v1.5` | text embeddings (the same model as HW5) | L3, L5 |
+| PyTorch | comparison model BGE + MLP (logits, cross-entropy, backpropagation, Adam) | L2 |
+| FAISS (`IndexFlatIP`) | runbook vector search (chunking and index from HW5 `rag_optimized.py`) | L5 |
+| LangGraph | classify → retrieve → evidence check → advice / follow-up (conditional edges, as in HW7 `7-2.py`) | L6 |
+| Streamlit | demo app (status panel as in HW7) | L6 |
+| OpenAI / OpenRouter / Ollama `Llama-3.2-1B` | advice generation; switch with `LLM_BACKEND` | L5, L7 |
+| SemIf (`semif_server.py`) | decision model: is the evidence enough? (experiments D–F) | L7 |
+| Matplotlib | training curves, confusion matrices | L2, L4b |
+| Git / GitHub (`zhehao-chen/genai_final`) | version control | L4a |
 
-> **语言：** 事故描述和 runbook 用英文（`bge-base-en-v1.5` 和 TF‑IDF 词表都是英文）；界面输入也需英文。
+> **Language:** incident descriptions and runbooks are in English (`bge-base-en-v1.5` and the TF-IDF vocabulary are English); app inputs must be in English too.
 
 ---
 
-## 阶段 1 · 定场景 ✅
+## Stage 1 · Scenario ✅
 
-| 交付物 | 具体做法 | 知识点 | 文件 |
+| Deliverable | How | Concepts | Files |
 |---|---|---|---|
-| 五个标签 | deployment / capacity / dependency / configuration / insufficient_evidence | L4b 标签质量 | [triage/config.py](../triage/config.py) |
-| 打标规则 | `derive_label()` 只看**当前快照可见的信号**打标（早期只有失败率 → insufficient） | L4b 标签与可见信息匹配 | [triage/data_gen.py](../triage/data_gen.py) |
-| Runbook 库 | 13 份：4 个方向 × 3 + `GEN-01`。每份含 When to use / Verification steps / Easily confused situations / Metrics to request | L5 | [runbooks/](../runbooks/) |
+| Five labels | deployment / capacity / dependency / configuration / insufficient_evidence | L4b label quality | [triage/config.py](../triage/config.py) |
+| Labeling rule | `derive_label()` labels from the **signals visible in the current snapshot** only (early snapshot with only the failure rate → insufficient) | L4b labels match the visible information | [triage/data_gen.py](../triage/data_gen.py) |
+| Runbook library | 13 runbooks: 4 directions × 3 + `GEN-01`; each has When to use / Verification steps / Easily confused situations / Metrics to request | L5 | [runbooks/](../runbooks/) |
 
-## 阶段 2 · 建数据 ✅
+## Stage 2 · Data ✅
 
-| 交付物 | 具体做法 | 知识点 | 文件 |
+| Deliverable | How | Concepts | Files |
 |---|---|---|---|
-| 模拟事故 | 32 个场景模板 × 4 起 × 3 个快照 = **384 条**；信号多种改写 + 随机数值；信息逐步增加 | L1、L2 | [data/incidents.jsonl](../data/incidents.jsonl) |
-| 误导性样本 | 刚发布但该查容量/依赖/配置；队列积压但 worker 空闲；发布与配置同时发生；非发布模板 35% 混入无关发布 | L4b 数据局限 | 同上 |
-| 分组切分 | 按场景模板分组：每方向 7 个模板 → 5/1/1；证据不足模板 4 个 → 2/1/1；264 / 60 / 60 条 | L2、L4b | [triage/split.py](../triage/split.py) |
-| 手写测试集 | 24 条自由措辞案例，单独报告 | L4b 分布外评估 | [data/handwritten_test.jsonl](../data/handwritten_test.jsonl) |
+| Simulated incidents | 32 scenario families × 4 incidents × 3 snapshots = **384 snapshots**; several phrasings per signal with random numbers; information accumulates | L1, L2 | [data/incidents.jsonl](../data/incidents.jsonl) |
+| Confusing cases | a release just before the failure while capacity, a dependency or configuration is the cause; a growing queue with idle workers; a release and a config push together; unrelated deploys added to 35% of non-deployment incidents | L4b data limitations | same |
+| Grouped split | grouped by scenario family: 7 families per direction → 5/1/1; 4 insufficient-only families → 2/1/1; 264 / 60 / 60 snapshots | L2, L4b | [triage/split.py](../triage/split.py) |
+| Handwritten test set | 24 free-form cases, reported separately | L4b out-of-distribution evaluation | [data/handwritten_test.jsonl](../data/handwritten_test.jsonl) |
 
-## 阶段 3 · 训练 ✅
+## Stage 3 · Training and model selection ✅
 
-| 步骤 | 实际做法 | 知识点 | 文件 |
+| Step | How | Concepts | Files |
 |---|---|---|---|
-| 分流模型（默认） | TF‑IDF（1–2 gram，2,065 个特征）+ Logistic Regression（C=100，class_weight=balanced） | L1 | [triage/train_baseline.py](../triage/train_baseline.py) |
-| 对照模型 | 冻结 BGE → Dropout → Dense(64) → ReLU → Dense(5)，49,541 个参数；Adam、lr 1e‑3、batch 16、40 epoch、加权交叉熵；按验证 Macro F1 存最佳 epoch | L2、L3/L5 | [triage/train_mlp.py](../triage/train_mlp.py) |
-| 模型选择 | 6 折分组交叉验证（train+val）选模型、C 和阈值；test 只在最后用 | L2 | [triage/cross_validate.py](../triage/cross_validate.py) |
-| 评估 | Macro F1、每类召回、混淆矩阵、insufficient→definite、建议/追问决策统计 | L4b、L7 | [triage/evaluate_classifiers.py](../triage/evaluate_classifiers.py) |
-| 融合消融 | TF‑IDF / BGE / 拼接 / 概率平均对比 + BGE 余弦诊断 | L3、L5 | [triage/representation_analysis.py](../triage/representation_analysis.py) |
+| Triage model (default) | TF-IDF (1–2-grams, 2,065 features) + Logistic Regression (C = 100, class_weight = balanced) | L1 | [triage/train_baseline.py](../triage/train_baseline.py) |
+| Comparison model | frozen BGE → Dropout → Dense(64) → ReLU → Dense(5), 49,541 parameters; Adam, lr 1e-3, batch 16, 40 epochs, class-weighted cross-entropy; best epoch by validation Macro F1 | L2, L3/L5 | [triage/train_mlp.py](../triage/train_mlp.py) |
+| Model selection | 6-fold grouped cross-validation (train+val) chooses the model, C and the threshold; the test split is used only at the end | L2 | [triage/cross_validate.py](../triage/cross_validate.py) |
+| Evaluation | Macro F1, per-class recall, confusion matrices, insufficient→definite rate, advise-or-ask decisions | L4b, L7 | [triage/evaluate_classifiers.py](../triage/evaluate_classifiers.py) |
+| Fusion ablation | TF-IDF / BGE / concatenation / probability averaging, plus a BGE cosine diagnostic | L3, L5 | [triage/representation_analysis.py](../triage/representation_analysis.py) |
 
-| 模型 | 分组 CV Macro F1 | Test | 手写集 |
+| Model | Grouped CV Macro F1 | Test | Handwritten |
 |---|---|---|---|
-| **TF‑IDF + LR（默认）** | **0.82 ± 0.11** | **0.73** | **0.87** |
+| **TF-IDF + LR (default)** | **0.82 ± 0.11** | **0.73** | **0.87** |
 | BGE + MLP | 0.66 ± 0.13 | 0.62 | 0.70 |
 
-**发现：**
-1. **小数据上更简单的模型更合适。** BGE + LR 也只有 0.73（CV），说明瓶颈在表示而不是分类头。BGE 把「新版本失败更多」和「新旧版本一样」放在余弦 0.990 的位置；拼接或概率平均都没有可信提升（最好 +0.01，3 赢 3 输）。
-2. **捷径学习被实际观测到。** 第一版数据里训练集中提到发布的模板几乎都标为 deployment，MLP 在 test 上 Macro F1 只有 0.30，34 个错误里 33 个判成 deployment。之后加入「发布了但该查别处」的训练模板、混入无关发布并补齐信号覆盖。（不同数据版本的分数不能直接比较。）
-3. **单一 val 划分不可靠**（第一版：MLP val 0.62 / test 0.30），因此改用分组交叉验证。
-4. **拒答阈值：** 按 Macro F1 选出的阈值是 0；「给建议」的 0.5 门槛也测过并放弃了（见阶段 5）。
-5. **剩余弱点：** test 中「发布 + 配置推送同时发生」的 config 召回 1/8；自由措辞（如 "both the old and the new version are affected"）容易被 "release / new version" 带向 deployment。
+**Findings:**
+1. **On small data the simpler model fits better.** BGE + LR also reaches only 0.73 (CV), so the bottleneck is the representation, not the classifier head. BGE puts "the new version fails more" and "both versions fail equally" at cosine 0.990; concatenation and probability averaging gave no reliable gain (best +0.01, 3 folds won and 3 lost).
+2. **Shortcut learning was observed.** In the first data version, almost every training family that mentioned a deploy was labeled deployment; the MLP reached Macro F1 0.30 on test, and 33 of its 34 errors were deployment predictions. I then added "a release happened, but look elsewhere" training families, unrelated deploys and full signal coverage. (Scores of different data versions are not directly comparable.)
+3. **A single validation split is unreliable** (first version: MLP val 0.62 / test 0.30), so model selection moved to grouped cross-validation.
+4. **Abstention threshold:** the threshold chosen by Macro F1 is 0; a 0.5 gate before advice was also tested and dropped (Stage 5).
+5. **Remaining weaknesses:** config recall 1/8 for the test family "release and config push at the same time"; free wording such as "both the old and the new version are affected" is pulled towards deployment by "release / new version".
 
-> **诚实说明：** 第一版 test / 手写集的错误分析促使我修改了数据生成，所以这两个数字略偏乐观。因此在阶段 6 另写了 20 条全新案例，做了一次性最终测试（见 report 8.5 节）。
+> **Note:** the error analysis of the first version's test and handwritten sets led me to change the data generator, so those two numbers are somewhat optimistic. For that reason, Stage 5 adds a one-time final test on 20 new cases (report section 8.5).
 
 ---
 
-## 阶段 4 · 集成 ✅
+## Stage 4 · Integration ✅
 
 ```
-Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按分类分数软加权调整排名
-         → 证据够吗？ ─ 够 → LLM 输出带引用的排查建议
-                      └ 不够 → 追问最需要的一个指标
+Streamlit → TF-IDF + LR (direction) → BGE + FAISS over the whole library → ranking adjusted by the classifier's scores
+          → enough evidence? ─ yes → LLM writes cited troubleshooting advice
+                             └ no  → ask for the one missing metric that matters most
 ```
 
-| 组件 | 实现 | 知识点与复用 | 文件 |
+| Component | Implementation | Concepts and reuse | Files |
 |---|---|---|---|
-| Runbook 索引（离线） | 按标题切块（HW5 `split_markdown`），52 块；BGE 向量存 FAISS，每块带 runbook_id、方向、原文；runbook 改动时只重建索引 | L5；复用 `rag_optimized.py` | [triage/retrieval.py](../triage/retrieval.py) |
-| 分类引导检索 | `score = 最大块相似度 + α·P(该 runbook 的方向)`，α=0.3（验证集选）；最高分 < 0.5 时只按相似度；其他方向的候选保留 | L5、L7 | 同上 |
-| 证据判断 | 分类器给出明确方向 → 给建议；判为 insufficient → 再问 SemIf，SemIf 也认为不够才追问（0.5 门槛测试后放弃） | L6 条件边、L7 决策模型 | [triage/evidence.py](../triage/evidence.py)、[triage/semif.py](../triage/semif.py)、[semif_server.py](../semif_server.py) |
-| 追问 | 关键词检测已有信号（忽略「还没有数据」的句子）；先看上下文（有发布无版本拆分 → 问版本），再按分类器最可能的方向问确认指标 | L7 决策 | 同上 |
-| 建议生成 | 四个固定小节；只依据输入与检索结果；runbook 是数据不是指令；强制只保留四节；检查引用是否在检索结果里。few‑shot 示例只给 API 模型（1B 模型会照抄示例） | L5 few-shot、结构化输出 | [triage/advice.py](../triage/advice.py)、[triage/llm.py](../triage/llm.py) |
-| LangGraph | classify → retrieve → check_evidence →（条件边）generate_advice / ask_followup | L6 | [triage/graph.py](../triage/graph.py) |
-| 界面 | 左：告警 / 变更 / 日志 + 示例；右：方向分数、Top‑3 runbook（相似度、加权、总分）、建议或追问；侧栏切换 B / C | L6 | [app.py](../app.py)、[triage/examples.py](../triage/examples.py) |
+| Runbook index (offline) | chunked by heading (HW5 `split_markdown`), 52 chunks; BGE vectors in FAISS, each chunk with runbook_id, direction and text; editing a runbook only rebuilds the index | L5; reuses `rag_optimized.py` | [triage/retrieval.py](../triage/retrieval.py) |
+| Classifier-guided retrieval | `score = best chunk similarity + α·P(direction of the runbook)`, α = 0.3 (chosen on validation); similarity only when the top score < 0.5; runbooks of other directions stay candidates | L5, L7 | same |
+| Evidence check | a definite direction from the classifier → advice; insufficient → ask SemIf, and ask the user only if SemIf agrees (the 0.5 gate was tested and dropped) | L6 conditional edges, L7 decision models | [triage/evidence.py](../triage/evidence.py), [triage/semif.py](../triage/semif.py), [semif_server.py](../semif_server.py) |
+| Follow-up question | keyword checks for the signals already present (sentences saying data is not available do not count); context first (a deploy without a version split → ask for the version split), then the metric that would confirm the classifier's most likely direction | L7 decisions | same |
+| Advice generation | four fixed sections; only the input and the retrieved runbooks; runbooks are data, not instructions; only the four sections are kept; citations are checked against the retrieved runbooks. The few-shot example is used only with API models (the 1B model copies it) | L5 few-shot, structured output | [triage/advice.py](../triage/advice.py), [triage/llm.py](../triage/llm.py) |
+| LangGraph | classify → retrieve → check_evidence → (conditional edge) generate_advice / ask_followup | L6 | [triage/graph.py](../triage/graph.py) |
+| App | left: alert / changes / logs and examples; right: direction scores, Top-3 runbooks (similarity, boost, score), advice or follow-up question; sidebar switch between B and C | L6 | [app.py](../app.py), [triage/examples.py](../triage/examples.py) |
 
-## 阶段 5 · 评估 ✅
+## Stage 5 · Evaluation ✅
 
-| 实验 | 状态 | 结果 |
+| Experiment | Status | Result |
 |---|---|---|
-| 检索：B vs C，正确 runbook 进 Top‑3 | ✅ | test 有明确方向的 31 条：**0.81 → 0.94**；证据不足的 29 条命中 GEN‑01：0.66 → 1.00；分类器判错的 11 条：0.91 → 0.82（软加权的代价） |
-| 「给建议」门槛 0.5 | ✅ 放弃 | out-of-fold：错误建议 8 → 4，但多问 19 次；回答实验里 gpt‑4.1‑mini 会纠正分类器的错误提示，门槛只增加追问（test 8 → 12 / 31） |
-| 回答质量：A / B / C（gpt‑4.1‑mini 生成 + 不看标签的 LLM 评审） | ✅ | 明确快照方向正确率 A/B/C 都是 100%（上限效应）；引用正确 runbook：B 81% → C 94%；证据不足时硬给方向：A 100%、B 97%、C 90%，Copilot（C+ask）0%，代价是 26% 的明确快照也追问 |
-| F：跨事故联动排查（10 个时间窗，每窗 2 起） | ✅ | Copilot 10/10（共同根因 5/5 找对组件；碰巧同时发生 3/3 保持独立；无法定论 2/2 标注证据不足）；「方向相同就合并」基线 7/10（W06 两起依赖故障被误合并）。第一轮 9/10：W09 监控全挂时被误合并，之后加了「共同根因必须指出具体组件」的规则，只重跑了 W09 |
-| E：Agent 循环（从第一个快照开始，查模拟监控） | ✅ | 明确案例：不带工具 0/16 → Agent 11/16（另 5 次追问，0 次错误）；证据不足的 4 起：0 次硬给方向。第一版用分类器判断证据：16/16，但 4 起里有 3 起硬给方向（被「X 正常」的句子骗了），所以改回 SemIf |
-| D：SemIf 证据判断（20% 分层抽样） | ✅ | 验证集上五选一问法最好（1.00，二选一只有 0.60）；误追问 test 43% → 14%、手写 25% → 0%、新题 25% → 25%；证据不足时仍 0% 硬给方向；只用 SemIf 太保守（57–75% 追问）。样本小，仅供参考 |
-| 模型路由 | 未采用 | 一个 API 模型已足够，全部实验的 API 费用只有几美元 |
+| Retrieval: B vs C, correct runbook in the Top-3 | ✅ | 31 definite test snapshots: **0.81 → 0.94**; 29 insufficient snapshots finding GEN-01: 0.66 → 1.00; 11 snapshots the classifier got wrong: 0.91 → 0.82 (the cost of soft weighting) |
+| 0.5 gate before advice | ✅ dropped | out-of-fold: wrong advice 8 → 4 but 19 more questions; in the answer experiment gpt-4.1-mini corrected the classifier's wrong hints, so the gate only added questions (test 8 → 12 of 31) |
+| Answer quality A / B / C (gpt-4.1-mini answers, LLM judge without the label) | ✅ | right direction on definite snapshots: 100% for A, B and C (ceiling); expected runbook cited: B 81% → C 94%; commits to a direction on insufficient evidence: A 100%, B 97%, C 90%, the Copilot (C+ask) 0%, at the cost of a question on 26% of definite snapshots |
+| One-time final test on 20 new cases | ✅ | written after freezing the system, committed before any model saw them (Slack, pager, status page, on-call notes, summaries); TF-IDF 0.60, MLP 0.63; retrieval B = C = 0.88; the Copilot still never commits on insufficient evidence, but asks on 38% of definite cases. I wrote the cases, so they are not independent |
+| D: SemIf evidence check (stratified 20% sample) | ✅ | a five-way question works best on validation (1.00; yes/no only 0.60); unnecessary questions test 43% → 14%, handwritten 25% → 0%, new cases 25% → 25%; still never commits on insufficient evidence; SemIf alone is too cautious (asks on 57–75%). Small samples: indicative only |
+| Model routing | not adopted | one API model was enough; the API cost of all experiments stayed at a few dollars |
 
-文件：[triage/evaluate_retrieval.py](../triage/evaluate_retrieval.py)、[triage/evaluate_answers.py](../triage/evaluate_answers.py)、[reports/retrieval_results.md](../reports/retrieval_results.md)、[reports/answer_results.md](../reports/answer_results.md)、[reports/classifier_results.md](../reports/classifier_results.md)
+Files: [triage/evaluate_retrieval.py](../triage/evaluate_retrieval.py), [triage/evaluate_answers.py](../triage/evaluate_answers.py), [triage/evaluate_final.py](../triage/evaluate_final.py), [triage/evaluate_semif.py](../triage/evaluate_semif.py), [reports/](../reports/)
 
-## 阶段 7 · Agent 循环 ✅
+## Stage 6 · Agent loop ✅
 
 ```
-用户输入 → TF-IDF + LR（初步方向）→ BGE + FAISS（runbook）→ 初始化事故状态
-→ [LLM 读状态 → 要调用工具吗？ 是 → 查指标/发布记录 → 记录结果并重新检索 runbook → 再问 LLM]
-→ 否 → SemIf：证据够了吗？ 够 → 返回带引用的建议；不够 → 还能补查吗？ 能 → 记下待查指标、继续；不能 → 追问用户/说明证据缺口
+user input → TF-IDF + LR (first direction) → BGE + FAISS (runbooks) → initial incident state
+→ [LLM reads the state → tool call? yes → query metrics / release records → record the results and refresh the runbooks → ask the LLM again]
+→ no → SemIf: enough evidence? yes → return cited advice; no → anything left to check? yes → record the metrics to check, continue; no → ask the user / explain the evidence gap
 ```
 
-| 组件 | 实现 | 知识点 | 文件 |
+| Component | Implementation | Concepts | Files |
 |---|---|---|---|
-| 模拟监控 | 生成器记录每起事故的隐藏状态（数据不变）；9 个指标 + 发布记录，读数沿用事故自己的句子和数字；证据不足场景里关键数据查不到 | L4b 模拟数据 | [triage/telemetry.py](../triage/telemetry.py) |
-| 工具 | `query_metric`、`query_release_records`、`search_runbooks`（OpenAI 函数调用） | L6 Agent、工具调用 | [triage/agent.py](../triage/agent.py) |
-| RAG 跟上新证据 | 每轮工具调用后用「描述 + 新证据」重新检索，新 runbook 补进状态 | L5 RAG | 同上 |
-| 证据判断 | SemIf（五选一问法）读「描述 + 工具结果 + 查不到的数据」；SemIf 离线时用分类器兜底 | L7 决策模型 | 同上 |
-| 界面 | 侧栏「Agent loop with tools」开关；4 个带模拟监控的示例；调查过程表 | L6 | [app.py](../app.py) |
+| Simulated telemetry | the generator records each incident's hidden state (data unchanged); 9 metrics plus release records, readings reuse the incident's own sentences and numbers; in the insufficient-evidence scenarios the key data is unavailable | L4b simulated data | [triage/telemetry.py](../triage/telemetry.py) |
+| Tools | `query_metric`, `query_release_records`, `search_runbooks` (OpenAI function calling) | L6 agents, tool calling | [triage/agent.py](../triage/agent.py) |
+| RAG keeps up with new evidence | after every tool round, retrieval runs again on the description plus the findings, and new runbooks are added to the state | L5 RAG | same |
+| Evidence check | SemIf (five-way question) reads the description, the tool results and the unavailable data; the classifier is the fallback when SemIf is offline | L7 decision models | same |
+| App | sidebar switch "Agent loop with tools"; 4 examples with simulated telemetry; investigation table | L6 | [app.py](../app.py) |
 
-## 阶段 8 · 跨事故联动排查 ✅
+**Experiment E** (20 test incidents, starting from the first snapshot): decisive cases 0/16 without tools → 11/16 with the agent (5 follow-up questions, 0 wrong); the 4 insufficient incidents: never committed. A first version with the classifier as the evidence judge reached 16/16 but committed on 3 of the 4 insufficient incidents (fooled by "X is normal" findings), so the judge is SemIf. Files: [triage/evaluate_agent.py](../triage/evaluate_agent.py).
+
+## Stage 7 · Cross-incident triage ✅
 
 ```
-同一时间窗内的多起事故 → 逐起运行 Agent 循环（并行）→ 汇总症状、时间线和已查证据
-→ [提出候选共同根因 → 查共同依赖、变更和影响范围 → SemIf：证据支持共同根因吗？]
-   支持 → 输出共同根因假设和每起事故的证据；缺关键证据且还能查 → 自动补查后再判断；
-   反对或仍不足 → 保留独立排查，标注未解关联
+incidents in the same time window → the agent loop per incident (in parallel) → summary of symptoms, timeline and evidence
+→ [propose candidate common causes → check shared dependencies, changes and blast radius → SemIf: is one common cause supported?]
+   supported → common root cause hypothesis and the evidence per incident; key evidence missing and still checkable → extra checks, then judge again;
+   contradicted or still insufficient → independent investigations, unresolved link noted
 ```
 
-| 组件 | 实现 | 知识点 | 文件 |
+| Component | Implementation | Concepts | Files |
 |---|---|---|---|
-| 多服务模拟 | 移动端 / 网页 / 企业 API 三个导出入口；共享 worker 池、元数据库、发布 API；按区域的存储桶；10 个时间窗（共同根因 5、碰巧同时 3、无法定论 2） | L4b 模拟数据 | [triage/windows.py](../triage/windows.py) |
-| 跨事故工具 | 依赖关系图、变更日历、影响范围、共享组件健康度 | L6 工具调用 | 同上 |
-| 跨事故流程 | LangGraph：逐起 Agent 循环 → 汇总 → LLM 提出候选并查证 → SemIf 三选一（支持 / 反对 / 不足）→ 自动补查 / 输出 | L6、L7 | [triage/correlation.py](../triage/correlation.py)、[triage/semif.py](../triage/semif.py) |
-| 界面 | 第二个标签页「Multiple incidents」 | L6 | [app.py](../app.py) |
+| Multi-service simulation | three export entry points (mobile, web, enterprise API); shared worker pool, metadata database and publishing API; regional storage buckets; 10 windows (5 common cause, 3 coincidental, 2 inconclusive) | L4b simulated data | [triage/windows.py](../triage/windows.py) |
+| Cross-incident tools | dependency map, change calendar, blast radius, health of shared components | L6 tool calling | same |
+| Cross-incident flow | LangGraph: agent loop per incident → summary → LLM proposes and checks candidates → SemIf three-way verdict (supported / contradicted / insufficient) → extra checks / output | L6, L7 | [triage/correlation.py](../triage/correlation.py), [triage/semif.py](../triage/semif.py) |
+| App | second tab "Multiple incidents" | L6 | [app.py](../app.py) |
 
-## 阶段 6 · 交付 ✅
+**Experiment F:** the Copilot gets 10/10 windows right (common cause with the right component 5/5; coincidental windows kept apart 3/3; inconclusive windows flagged as insufficient 2/2); merging incidents with the same triage direction gets 7/10 (W06 merges two unrelated dependency failures). The first run scored 9/10: W09, with every dashboard down, was merged; the rule "a common cause must name a concrete component" was added afterwards and only W09 was re-run. Files: [triage/evaluate_correlation.py](../triage/evaluate_correlation.py).
 
-- ✅ 可运行代码、数据、[report.md](../report.md)（实验 A–F）
-- ✅ 最终测试：系统冻结后写了 20 条全新案例（5 类各 4 条；Slack / 告警 / 状态页 / 值班笔记 / 摘要），先 commit 再只测一次（[data/final_test.jsonl](../data/final_test.jsonl)、[reports/final_results.md](../reports/final_results.md)）。结果：TF‑IDF 0.60、MLP 0.63；检索 B = C = 0.88；证据不足时 Copilot 仍 0% 硬给方向，但误追问 38%。说明：题目是我写的，不算独立。
-- Demo（`app.py` 预设）：同一事故第 5 分钟（只有发布）→ 追问版本拆分；第 8 分钟（新旧一样、worker 空闲，分类器偏 deployment 0.34）→ 给建议，gpt‑4.1‑mini 否定提示、用排除法指向依赖（这里能讲门槛的取舍）；第 10 分钟（存储超时）→ dependency 0.74，纯 BGE 检索会漏掉 DEPN‑01（第 4 名），分类引导后升到第 2，建议引用 DEPN‑01。
-- 失败案例：自由措辞 walkthrough 被判成 deployment（0.52），引导把 DEPN‑01 从第 3 挤到第 4。
+## Stage 8 · Delivery ✅
+
+- ✅ Runnable code, data, [report.md](../report.md) (experiments A–F) and a README with screenshots and the design reasoning.
+- Demo (`app.py` examples): the same incident at minute 5 (only a deploy) → asks for the version split; minute 8 (both versions equal, workers idle, the classifier leans towards deployment at 0.34) → advice, where gpt-4.1-mini rejects the hint and points to dependencies by elimination; minute 10 (storage timeouts) → dependency at 0.74; plain BGE retrieval would miss DEPN-01 (rank 4), classifier guidance moves it to rank 2, and the advice cites DEPN-01.
+- Failure case: the free-text walkthrough is classified as deployment (0.52), and guidance pushes DEPN-01 from rank 3 to rank 4.
 
 ---
 
-## 复现命令
+## Reproduction
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -157,12 +159,12 @@ ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf
 .venv/bin/python -m triage.train_baseline && .venv/bin/python -m triage.train_mlp
 .venv/bin/python -m triage.evaluate_classifiers
 .venv/bin/python -m triage.retrieval && .venv/bin/python -m triage.evaluate_retrieval
-.venv/bin/python -m triage.evaluate_answers      # A/B/C，需要 OPENAI_API_KEY（结果已缓存）
-.venv/bin/python -m triage.evaluate_final        # 最终测试（只跑一次；回答已缓存）
-~/Desktop/SemIf-OpenJev/.venv/bin/python semif_server.py --gpu-layers -1   # SemIf 服务（另开终端）
-.venv/bin/python -m triage.evaluate_semif --fraction 0.2   # 实验 D（20% 抽样）
-.venv/bin/python -m triage.evaluate_agent --split val       # 实验 E：先在验证集检查设计
-.venv/bin/python -m triage.evaluate_agent --split test      # 实验 E：test（结果已缓存）
-.venv/bin/python -m triage.evaluate_correlation             # 实验 F：跨事故（结果已缓存）
+.venv/bin/python -m triage.evaluate_answers      # A/B/C, needs OPENAI_API_KEY (results cached)
+.venv/bin/python -m triage.evaluate_final        # final test (run once; answers cached)
+~/Desktop/SemIf-OpenJev/.venv/bin/python semif_server.py --gpu-layers -1   # SemIf server (second terminal)
+.venv/bin/python -m triage.evaluate_semif --fraction 0.2   # experiment D (20% sample)
+.venv/bin/python -m triage.evaluate_agent --split val       # experiment E: design check on validation
+.venv/bin/python -m triage.evaluate_agent --split test      # experiment E: test (results cached)
+.venv/bin/python -m triage.evaluate_correlation             # experiment F: cross-incident triage (results cached)
 .venv/bin/streamlit run app.py
 ```
