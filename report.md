@@ -23,6 +23,13 @@ The trained classifier narrows the search, RAG finds the material, and the LLM e
 - **Agent loop (experiment E):** starting from the minute-5 snapshot, the LLM queries simulated metrics and release records until SemIf finds the evidence sufficient. It reaches the right direction in 11 of 16 decisive test incidents, where the Copilot without tools always asks at minute 5, and it never commits when the key data is unavailable (0 of 4). A first version that let the classifier judge the evidence reached 16 of 16 but committed in 3 of 4 of those incidents.
 - **Cross-incident triage (experiment F):** on 10 simulated windows of two incidents each, the Copilot named the shared component in all 5 windows with a common cause, kept the 3 coincidental windows apart (one pairs two dependency failures of different components) and flagged both inconclusive windows. Merging incidents whose triage direction matches gets 7 of 10. The first run scored 9 of 10; the fix (a common cause must name a concrete component) was added after seeing the error.
 
+**How the project grew.** I built the project in four stages; each stage starts from what the previous one could not do.
+
+1. **Train and compare triage models, keep the better one.** I first built the simulated data and trained two classifiers, TF-IDF + Logistic Regression and frozen BGE embeddings with a small PyTorch network, compared them with grouped cross-validation, and kept TF-IDF + LR (sections 3–6). Together with classifier-guided RAG and the LLM answer, this is the core of the Copilot (sections 7.1–7.3), evaluated in sections 8.1–8.5, including experiments A–C.
+2. **Add the SemIf decision model.** The classifier alone often asked a follow-up question although the evidence was there, especially on new wording. The SemIf decision model now gives a second opinion before the Copilot asks (section 8.6, experiment D).
+3. **Add an agent loop with the LLM.** With the core in place, I brought the Copilot closer to how incidents are really handled: an on-call engineer does not wait for someone to paste more metrics, they open the dashboards and release records. In the agent loop the LLM calls tools to collect that evidence itself, and SemIf decides when it is enough (sections 7.4 and 8.7, experiment E).
+4. **Add cross-incident triage.** Alerts rarely come alone: several services often fail in the same time window, and the first question is whether they share one cause. Cross-incident triage answers it and completes the common alert-triage workflow (sections 7.5 and 8.8, experiment F).
+
 ## 2. System overview
 
 ```mermaid
