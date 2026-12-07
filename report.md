@@ -1,6 +1,6 @@
 # SRE Incident Triage Copilot: Final Project Report (draft)
 
-**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), and experiment D with the SemIf decision model on a 20% sample (section 8.6). Section 10 lists what I would do next.
+**Status:** complete: data, classifiers, retrieval, the LangGraph + Streamlit app, the A/B/C answer-quality experiment, a one-time final test on 20 fresh cases (section 8.5), experiment D with the SemIf decision model on a 20% sample (section 8.6), and an agent loop that investigates simulated telemetry with tools (sections 7.5 and 8.7). Section 10 lists what I would do next.
 
 ## 1. Objective
 
@@ -20,6 +20,7 @@ The trained classifier narrows the search, RAG finds the material, and the LLM e
 - **Direction:** gpt-4.1-mini names the right direction almost always without help (all definite test snapshots; 15 of 16 fresh cases without RAG, 16 of 16 with it), so the classifier adds little to direction accuracy.
 - **Restraint:** when the evidence is not enough, systems that always answer commit to a direction 75–100% of the time; the Copilot asks a follow-up question instead (0% on both sets). The cost is a question on 26% (test) and 38% (fresh cases) of the snapshots that did have enough evidence.
 - **Decision model (experiment D):** letting the SemIf decision model veto a follow-up question (ask only when the classifier and SemIf both find the evidence insufficient) reduced over-asking on a 20% sample (test: 3 of 7 definite snapshots asked → 1 of 7) without advising on insufficient evidence (0 of 8). SemIf alone is too cautious.
+- **Agent loop (experiment E):** starting from the minute-5 snapshot, the LLM queries simulated metrics and release records until SemIf finds the evidence sufficient. It reaches the right direction in 11 of 16 decisive test incidents, where the Copilot without tools always asks at minute 5, and it never commits when the key data is unavailable (0 of 4). A first version that let the classifier judge the evidence reached 16 of 16 but committed in 3 of 4 of those incidents.
 
 ## 2. System overview
 
@@ -40,6 +41,7 @@ flowchart LR
 | Guided ranking | the classifier's scores re-rank the retrieved runbooks (soft weight) | L5 RAG, L7 decisions |
 | Evidence check | the classifier's verdict, double-checked by the SemIf decision model (local Qwen3.5-4B, `semif_server.py` from HW7) | L7 decision models |
 | Workflow | LangGraph with a conditional edge (advice vs follow-up) | L6 |
+| Agent loop | the LLM calls tools (metrics, release records, runbook search) over simulated telemetry; SemIf decides when the evidence is enough | L6/L7 agents and decision models |
 | Generation | four-section prompt with citations; OpenAI/OpenRouter or local Llama-3.2-1B | L5 few-shot, structured output |
 | UI | Streamlit | L6 |
 
@@ -143,7 +145,33 @@ When the SemIf server is running (experiment D), a verdict of "insufficient" is 
 
 The prompt asks for four sections (priority direction, evidence and citations, next verification steps, missing information), using only the description and the retrieved runbooks, which are marked as data rather than instructions. The answer is post-processed to keep only these sections, and citations of runbooks that were not retrieved are flagged in the UI. A few-shot example is included for API models. The local Llama-3.2-1B copied the example's facts and citations instead of following its format in 3 of 4 runs, so the example is left out for that model.
 
-### 7.4 Streamlit app
+### 7.5 Agent loop
+
+The agent loop puts an investigation between triage and the answer. TF-IDF + LR and BGE + FAISS still run first, and their output (direction scores and the Top-3 runbooks) becomes the initial incident state that the LLM reads.
+
+```mermaid
+flowchart TD
+    A[Incident description] --> B[TF-IDF + LR: first direction]
+    B --> C[BGE + FAISS: runbooks]
+    C --> D[Initial incident state]
+    D --> E[LLM reads the state]
+    E --> F{Tool call?}
+    F -- yes --> G[Query metrics or release records]
+    G --> H[Record results in the state<br/>and refresh the runbooks]
+    H --> E
+    F -- no --> I{SemIf: enough evidence?}
+    I -- enough --> J[Return cited advice]
+    I -- not enough --> K{Anything left to check?}
+    K -- yes --> L[Record the metrics to check] --> E
+    K -- no --> M[Ask the user / explain the gap]
+```
+
+- **Tools.** `query_metric` reads one of nine dashboards (failure rate by version, worker utilization, queue, object storage, metadata DB, CDN, publish API, failure by region and tenant, error types), `query_release_records` lists deploys and config changes, and `search_runbooks` runs BGE + FAISS on a query.
+- **Simulated telemetry.** The tools read each simulated incident's hidden state, recorded by the generator without changing the data. Readings reuse the incident's own sentences and numbers; facts the incident never mentions are filled in consistently with its scenario. In the insufficient-evidence scenarios the decisive data is unavailable (for example the per-version dashboard), so a complete investigation cannot settle the direction. Free-text incidents have no telemetry connected.
+- **Runbooks keep up with the evidence.** After every tool round, BGE + FAISS search again with the description plus the findings, and new runbooks are added to the state. Without this, the agent diagnosed a storage failure but never saw the storage runbook.
+- **Evidence check.** SemIf (five-way prompt) reads the description plus the findings, including which data was unavailable. The classifier is only the fallback when SemIf is offline, because on tool findings it is fooled by sentences such as "metadata database latency is normal", which mention dependencies. If the evidence is not enough and some relevant data has not been checked, the loop tells the LLM what to check and continues; otherwise it asks the user and lists what was checked and what was unavailable. The LLM gets at most 6 turns with tools.
+
+### 7.6 Streamlit app
 
 `app.py` has the inputs on the left (alert, recent changes, logs and metrics, preset examples) and the results on the right: direction scores, the Top-3 runbooks with similarity, boost and score, then the advice or the follow-up question. A sidebar switch toggles between B and C, and a status panel shows each LangGraph step as it runs.
 
@@ -240,6 +268,21 @@ SemIf runs locally (Qwen3.5-4B, served by `semif_server.py` from HW7 with all la
 - **As a veto on asking it helps:** it recovers cases the classifier wrongly called insufficient, so over-asking falls on test and handwritten cases and stays the same on the fresh cases, with no advice given on insufficient evidence in the sample. As a judge of "enough evidence vs not", classifier and SemIf combined reach a balanced accuracy of 0.93 / 1.00 / 0.88 (test / handwritten / fresh), against 0.79 / 0.88 / 0.88 for the classifier alone.
 - **Cost:** one SemIf call, only when the classifier says the evidence is insufficient.
 
+### 8.7 Experiment E: the agent loop from the first snapshot
+
+Each of the 20 test incidents starts from its first snapshot (minute 3–5), where the Copilot without tools always asks. The right outcome is what a complete investigation of the telemetry can establish: a direction for 16 incidents, and "ask or explain the gap" for the 4 incidents whose per-version data is unavailable. The judge names the direction of each answer without seeing the label. I checked the final design on the 20 validation incidents first: 16 of 16 right, and 4 of 4 asked.
+
+| Test, first snapshot | Decisive (16): right direction | Asked | Wrong | Insufficient (4): committed to a direction |
+|---|---|---|---|---|
+| Copilot without tools | 0 | 16 | 0 | 0 |
+| Agent, classifier judges the evidence (first version) | **16** | 0 | 0 | 3 |
+| Agent, SemIf judges the evidence (final design) | 11 | 5 | 0 | **0** |
+
+- **Investigating turns questions into answers.** With tools, the agent goes from a bare alert to the right direction in most incidents and never picks a wrong one.
+- **The evidence judge decides the trade-off.** The classifier let every decisive incident through, but also 3 of the 4 incidents whose key data was missing, because it reads "X is normal" findings as dependency evidence. SemIf never let an insufficient incident through, but stopped 5 decisive ones. All 5 come from the confusing scenarios in which a release coincides with another possible cause, and SemIf scored 4 of them between 0.37 and 0.43, just under its 0.5 threshold. The validation incidents gave no reason to move the threshold, so I kept it.
+- **Cost:** about 9 tool calls, 3 LLM turns, 1 SemIf call and 25 s per incident. The LLM tends to query almost every dashboard in its first turn rather than only the ones that would change its decision. The advice cites an expected runbook in 9 of the 11 advised test incidents (validation: 8 of 16; the agent often cites the general runbook of the right direction instead of the scenario's specific one) and never cites a runbook it has not seen.
+- **Caveat:** the telemetry is simulated, complete and consistent with the incident. Real dashboards are noisier, slower and sometimes contradictory.
+
 ## 9. Responsible AI and limitations
 
 - **Simulated data.** All incidents come from my generator, and the handwritten cases were written by the project author (with AI assistance) rather than by an independent person, so they share vocabulary with the templates. The results apply only to this synthetic setting.
@@ -247,6 +290,7 @@ SemIf runs locally (Qwen3.5-4B, served by `semif_server.py` from HW7 with all la
 - **Small held-out sets.** 60 test snapshots from 5 families: one snapshot moves a hit rate by about 3 points.
 - **Wording sensitivity.** The classifier is lexical, so new phrasings can flip its decision (section 8.3). Inputs must be in English.
 - **LLM as judge.** The judge is the same model as the generator and was not validated against human grades. The direction it extracts is the most reliable measure; its 1–5 scores saturate.
+- **Simulated telemetry.** The agent's tools read an idealized, internally consistent world; experiment E shows the loop works, not how it would do against real dashboards. Each agent run was done once, and LLM outputs vary between runs.
 - **Human in the loop.** The Copilot only suggests checks and shows its evidence: classifier scores, the retrieved runbooks with their scores, unsupported citations, and the signals still missing. A human decides and carries out any change.
 - **Failure modes to monitor:** advice on insufficient evidence (deployed Copilot: 0 of 29 test snapshots; systems that always answer: 90–100%) and over-asking (8 of 31 definite test snapshots got a question).
 
@@ -256,7 +300,8 @@ SemIf runs locally (Qwen3.5-4B, served by `semif_server.py` from HW7 with all la
 2. **Run experiment D on all rows** (it was run on a 20% sample) to confirm that the SemIf veto cuts over-asking without advising on insufficient evidence.
 3. **Better follow-up questions:** keep the rule that picks the missing signal, but let the LLM phrase the question with the incident's details.
 4. **An independent test set** written by a classmate, and a check of the LLM judge against my own grades on a sample of answers.
+5. **Agent loop:** calibrate SemIf's threshold on more validation incidents (the stopped cases sat just under 0.5), make the agent query only what would change its decision, and connect real telemetry.
 
 ## 11. Reproducibility
 
-Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42; SemIf (Qwen3.5-4B GGUF) via `semif_server.py --gpu-layers -1`, with its decisions cached in `reports/semif_decisions.jsonl`. README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).
+Python 3.12, Ollama (`bge-base-en-v1.5`), scikit-learn, PyTorch, FAISS, LangGraph and Streamlit, seed 42; SemIf (Qwen3.5-4B GGUF) via `semif_server.py --gpu-layers -1`, with its decisions cached in `reports/semif_decisions.jsonl`. Agent runs are stored in `reports/agent_traces_*.jsonl` (the first version's in `agent_traces_test_classifier_first.jsonl`). README.md lists the commands. Apart from the development history in section 5 and the few-shot observation in section 7.3, every number in this report is produced by a script in `triage/`, with outputs in `reports/`; the generated answers and grades behind section 8.4 are stored in `reports/answers.jsonl`. The code, data generator and runbooks were developed with an AI coding assistant (Claude Code).

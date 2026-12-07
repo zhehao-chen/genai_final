@@ -54,3 +54,20 @@ def chat(system, user, temperature=0.2):
         text, served_by = message.content, message.response_metadata.get("model_name", model)
     return {"text": text.strip(), "model": served_by, "provider": provider,
             "seconds": round(time.perf_counter() - started, 2)}
+
+
+def supports_tools():
+    """The agent loop needs tool calling, which the local 1B model does not support reliably."""
+    return backend()[0] != "ollama"
+
+
+def chat_model(temperature=0.2):
+    """A LangChain chat model for the agent loop (OpenAI or OpenRouter, both support tools)."""
+    provider, model = backend()
+    if provider == "ollama":
+        raise RuntimeError("The agent loop needs an API backend with tool calling: set OPENAI_API_KEY or "
+                           "OPENROUTER_API_KEY.")
+    from langchain_openai import ChatOpenAI
+    kwargs = {"api_key": os.getenv("OPENROUTER_API_KEY"), "base_url": "https://openrouter.ai/api/v1"} \
+        if provider == "openrouter" else {"api_key": os.getenv("OPENAI_API_KEY")}
+    return ChatOpenAI(model=model, temperature=temperature, **kwargs)

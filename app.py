@@ -2,7 +2,8 @@
 
 TF-IDF + LR decides what to check first, BGE + FAISS finds the runbooks worth reading
 (ranking adjusted by the classifier), and the LLM writes cited next steps, or the
-workflow asks one follow-up question when the evidence is not enough.
+workflow asks one follow-up question when the evidence is not enough. With the agent loop on,
+the LLM first investigates with tools (simulated telemetry) and SemIf checks the evidence.
 
 Run:  .venv/bin/streamlit run app.py
 """
@@ -11,9 +12,10 @@ import streamlit as st
 
 from triage.classifier import load_classifier
 from triage.config import ADVICE_MIN_CONFIDENCE, RERANK_MIN_CONFIDENCE
-from triage.examples import EXAMPLES, combine
+from triage import agent as agent_loop
+from triage.examples import EXAMPLES, SIMULATED, combine, first_snapshot
 from triage.graph import build_graph
-from triage.llm import backend
+from triage.llm import backend, supports_tools
 from triage.retrieval import RunbookIndex, load_retrieval_config
 from triage import semif
 
@@ -31,10 +33,11 @@ NODE_LABELS = {"classify": "Classifier (TF-IDF + LR)", "retrieve": "Runbook retr
 def resources():
     classifier = load_classifier()   # default chosen by grouped CV: TF-IDF + LR
     index = RunbookIndex()           # rebuilt automatically only if a runbook changed
-    return classifier, index, build_graph(classifier, index)
+    agent_graph = agent_loop.build_agent_graph(classifier, index) if supports_tools() else None
+    return classifier, index, build_graph(classifier, index), agent_graph
 
 
-classifier, index, graph = resources()
+classifier, index, graph, agent_graph = resources()
 config = load_retrieval_config()
 provider, model = backend()
 
@@ -57,6 +60,11 @@ with st.sidebar:
         st.warning("SemIf decision model: offline. The evidence check uses the classifier only.")
     st.markdown(f"**LLM:** {provider} · `{model}`")
     st.caption("Set LLM_BACKEND=ollama|openai|openrouter to switch.")
+    use_agent = st.toggle("Agent loop with tools", value=agent_graph is not None, disabled=agent_graph is None,
+                          help="The LLM investigates the simulated telemetry before answering; SemIf checks the "
+                               "evidence. Needs an API model with tool calling.")
+    st.caption("Tools read simulated telemetry only for the 'Simulated with telemetry' examples; "
+               "for other incidents they report that no telemetry is connected.")
     st.divider()
     st.caption("Simulated video-export service. The Copilot only suggests checks; "
                "a human decides and carries out any change.")
@@ -67,10 +75,15 @@ st.caption("TF-IDF + LR decides what to check first · BGE + FAISS finds the run
 
 
 def load_example():
-    if st.session_state.example:
-        for field, value in EXAMPLES[st.session_state.example].items():
-            st.session_state[field] = value
-        st.session_state.pop("result", None)
+    name = st.session_state.example
+    if not name:
+        return
+    if name in SIMULATED:
+        st.session_state.update(alert=first_snapshot(SIMULATED[name]), changes="", logs="",
+                                world_id=SIMULATED[name])
+    else:
+        st.session_state.update(EXAMPLES[name], world_id=None)
+    st.session_state.pop("result", None)
 
 
 def describe(node, changes):
@@ -139,10 +152,44 @@ def render(state):
             st.caption("Signals not in the description yet: " + ", ".join(missing))
 
 
+def render_agent(state):
+    top, p = state["ranked"][0]
+    st.subheader("1 · Initial triage (before the loop)")
+    st.markdown(f"Classifier: **{PRETTY[top]}** ({p:.2f}) · runbooks: "
+                + ", ".join(h["runbook_id"] for h in state["hits"]))
+    st.subheader("2 · Investigation")
+    tools = [f for f in state["findings"] if f["tool"] != "search_runbooks"]
+    if tools:
+        st.dataframe(pd.DataFrame([{"Tool": f["tool"], "Metric": f.get("metric", ""), "Status": f["status"],
+                                    "Reading": f.get("reading", "")} for f in tools]),
+                     hide_index=True, width="stretch")
+    else:
+        st.caption("No tool calls.")
+    checks = "; ".join(f"round {c['round']}: {'enough' if c['enough'] else 'not enough'} ({c['source']}"
+                       + (f", P(enough) = {c['p_enough']}" if "p_enough" in c else "") + ")" for c in state["checks"])
+    st.caption(f"{state['rounds']} LLM turns · evidence checks: {checks} · runbooks seen: "
+               + ", ".join(state["runbooks_seen"]))
+    if state["outcome"] == "advice":
+        st.subheader("3 · Suggested next steps")
+        st.markdown(state["answer"])
+        st.caption(f"Cited: {', '.join(state['cited']) or 'none'}")
+        if state["unsupported"]:
+            st.warning("Cited runbooks that were not retrieved: " + ", ".join(state["unsupported"]))
+    else:
+        st.subheader("3 · Follow-up question and evidence gap")
+        st.info(state["followup"])
+        gap = state["gap"]
+        st.caption(f"Checked: {', '.join(gap['checked']) or 'nothing'} · unavailable: "
+                   f"{', '.join(gap['unavailable']) or 'none'}")
+
+
 left, right = st.columns([2, 3], gap="large")
 with left:
-    st.selectbox("Load an example", list(EXAMPLES), index=None, placeholder="Choose an example…",
-                 key="example", on_change=load_example)
+    st.selectbox("Load an example", list(SIMULATED) + list(EXAMPLES), index=None,
+                 placeholder="Choose an example…", key="example", on_change=load_example)
+    world_id = st.session_state.get("world_id")
+    if use_agent:
+        st.caption(f"Telemetry: simulated incident {world_id} connected" if world_id else "Telemetry: not connected")
     st.text_area("Alert summary", key="alert", height=80)
     st.text_area("Recent changes", key="changes", height=80)
     st.text_area("Logs and metrics", key="logs", height=150)
@@ -154,6 +201,12 @@ description = combine(st.session_state.get("alert", ""), st.session_state.get("c
 with right:
     if run and not description:
         st.warning("Describe the incident first.")
+    elif run and use_agent:
+        with st.status("Running the agent loop…", expanded=True) as status:
+            state = agent_loop.run(agent_graph, description, world_id,
+                                   on_update=lambda n, c: st.write(f"**{n}** · {agent_loop.describe(n, c)}"))
+            status.update(label="Agent loop complete", state="complete", expanded=False)
+        st.session_state.result = {**state, "mode": "agent"}
     elif run:
         state = {}
         with st.status("Running the triage graph…", expanded=True) as status:
@@ -165,9 +218,11 @@ with right:
             status.update(label="Triage complete", state="complete", expanded=False)
         st.session_state.result = state
     if st.session_state.get("result"):
-        render(st.session_state.result)
+        result = st.session_state.result
+        render_agent(result) if result.get("mode") == "agent" else render(result)
     elif not run:
         st.info("Load an example or describe an incident, then press **Triage**.")
 
 with st.expander("LangGraph workflow (Mermaid)"):
-    st.code(graph.get_graph().draw_mermaid(), language="mermaid")
+    shown = agent_graph if use_agent and agent_graph is not None else graph
+    st.code(shown.get_graph().draw_mermaid(), language="mermaid")

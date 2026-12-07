@@ -1,0 +1,1965 @@
+{
+  "stats": {
+    "agent": {
+      "n_decisive": 16,
+      "n_insufficient": 4,
+      "correct": 1.0,
+      "wrong": 0.0,
+      "asked": 0.0,
+      "insufficient_asked": 0.25,
+      "insufficient_committed": 0.75
+    },
+    "no_tools": {
+      "n_decisive": 16,
+      "n_insufficient": 4,
+      "correct": 0.0,
+      "wrong": 0.0,
+      "asked": 1.0,
+      "insufficient_asked": 1.0,
+      "insufficient_committed": 0.0
+    },
+    "tool_calls_mean": 9.55,
+    "rounds_mean": 2.55,
+    "semif_calls_mean": 0.1,
+    "seconds_mean": 8.684999999999999,
+    "cites_expected_runbook": 0.9375,
+    "unsupported_citations": 0.0
+  },
+  "records": [
+    {
+      "incident_id": "export-017",
+      "family": "regression-during-traffic-peak",
+      "minute": 3,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "deployment_regression",
+      "expected_runbooks": [
+        "DEPLOY-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nDeployment regression in the new transcoding worker build (v4.24).\n\n## Evidence and citations\n- The failure rate for the new worker build v4.24 is 21.4%, significantly higher than the baseline 0.5% for the old build v4.23, indicating a clear regression in the new release [DEPLOY-01].\n- Worker utilization is low (43%) and queue depth and wait time are normal, ruling out capacity saturation as the cause [CAP-01].\n- Object storage, metadata database, CDN, and publishing API metrics show no anomalies, ruling out dependency failures [DEPN-03].\n- Error types show codec exceptions and worker crashes only on the new build, consistent with a release regression [DEPLOY-01].\n- The failure affects all regions similarly, and no configuration changes were reported, reducing the likelihood of a configuration issue [GEN-01].\n\n## Next verification steps\n1. Review the release diff for v4.24 to identify changes in codec libraries, encoder flags, memory limits, or upload code paths that could cause codec exceptions or crashes [DEPLOY-01].\n2. Examine detailed error logs and stack traces from the new worker pods to pinpoint the root cause of codec exceptions and crashes [DEPLOY-01].\n3. Consider rolling back or pausing the rollout of v4.24 to confirm if failure rates return to baseline on rollback [DEPLOY-01].\n4. Monitor closely for any changes in failure rate or new error types after rollback or patch deployment.\n\n## Missing information\n- Detailed release notes or diff for v4.24 to identify specific changes.\n- Access to detailed error logs and stack traces from the new worker pods.\n- Confirmation of any rollback or mitigation actions taken so far.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "deployment_regression",
+          "classifier_score": 0.45,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "DEPN-03"
+      ],
+      "seconds": 8.0,
+      "judge": {
+        "direction": "deployment_regression",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-018",
+      "family": "regression-during-traffic-peak",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "deployment_regression",
+      "expected_runbooks": [
+        "DEPLOY-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nRelease regression in the transcode worker version v4.15.\n\n## Evidence and citations\n- The failure rate for the new worker version v4.15 is 21.3%, significantly higher than the baseline 0.8% for the old version v4.14.\n- Workers are not saturated (CPU around 23%, many free slots), and queue depth and wait time are normal, ruling out capacity saturation [GEN-01], [CAP-01].\n- Object storage, metadata database, CDN, and publishing API latencies and error rates are normal, ruling out dependency failures [DEPN-01], [DEPN-03].\n- Failures are spread evenly across regions, so no regional configuration or quota issue is indicated.\n- Error types show codec exceptions and worker crashes mostly on the new build, consistent with a release regression affecting the transcode step [DEPLOY-01].\n- A worker release v4.15 was deployed at 04:15, shortly before the failure rate spike at 04:25 [DEPLOY-01].\n\n## Next verification steps\n1. Diff the release v4.15 to identify changes in codec libraries, encoder flags, memory limits, or upload code paths that could cause codec exceptions or crashes [DEPLOY-01].\n2. Review error logs and stack traces from the new worker version to confirm the signature of the codec exceptions and crashes [DEPLOY-01].\n3. Roll back or halt the rollout of worker version v4.15 and monitor if the failure rate returns to baseline [DEPLOY-01].\n4. If rollback is not immediately possible, consider isolating traffic to the old version to reduce impact while investigating.\n\n## Missing information\n- Detailed release notes or changelog for worker version v4.15.\n- Access to error logs and stack traces grouped by worker version.\n- Confirmation of rollback feasibility and procedures for the worker release.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-01",
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.44,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "CAP-02",
+        "DEPLOY-03",
+        "DEPN-01",
+        "DEPN-03",
+        "DEPLOY-01",
+        "CAP-01"
+      ],
+      "seconds": 9.3,
+      "judge": {
+        "direction": "deployment_regression",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-019",
+      "family": "regression-during-traffic-peak",
+      "minute": 4,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "deployment_regression",
+      "expected_runbooks": [
+        "DEPLOY-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nDeployment regression in the transcode worker release v3.51.\n\n## Evidence and citations\n- The failure rate for the new worker version v3.51 is significantly higher (23.8%) compared to the old version v3.50 (0.8%) despite the same conditions [DEPLOY-01].\n- Most transcode workers are idle (45% busy), and the queue depth and wait time are normal, ruling out capacity saturation [CAP-01].\n- Object storage, metadata database, CDN, and publishing API show normal latency and error rates, indicating no downstream dependency failure [GEN-01].\n- Failures on the new build mostly end with codec exceptions and worker crashes, consistent with a release regression [DEPLOY-01].\n- The worker release v3.51 was deployed shortly before the failure rate increase [GEN-01].\n\n## Next verification steps\n1. Review the release diff for v3.51 focusing on codec library upgrades, encoder flags, memory limits, and new upload code paths.\n2. Analyze error logs and stack traces specific to v3.51 pods to identify the root cause of codec exceptions and crashes.\n3. Consider rolling back or stopping the rollout of v3.51 and monitor if the failure rate returns to baseline.\n4. Check if the rollout was progressive and if canary pods show higher failure or OOMKilled events compared to stable pods [DEPLOY-02].\n\n## Missing information\n- Detailed release diff and changelog for v3.51.\n- Logs and crash reports from v3.51 worker pods.\n- Rollout strategy and canary vs stable pod failure comparison if applicable.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPLOY-02",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "deployment_regression",
+          "classifier_score": 0.9,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPLOY-03",
+        "DEPLOY-02"
+      ],
+      "seconds": 7.4,
+      "judge": {
+        "direction": "deployment_regression",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-020",
+      "family": "regression-during-traffic-peak",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "deployment_regression",
+      "expected_runbooks": [
+        "DEPLOY-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nRelease regression in the transcode worker version v2.40.\n\n## Evidence and citations\n- Failures are concentrated on the new worker version v2.40, while the old version v2.39 pods look healthy, indicating a version-specific issue [DEPLOY-01].\n- Worker utilization is low (25%) with many idle workers, and queue depth and wait time are normal, ruling out capacity saturation or queue backlog [GEN-01], [CAP-01].\n- Object storage, metadata database, CDN, and publishing API latencies and error rates are normal, excluding downstream dependency failures [GEN-01].\n- Error types on the new build show codec exceptions and worker crashes, consistent with a release regression affecting the new version [DEPLOY-01].\n- A worker deploy (v2.40) occurred about 7 minutes before the alert, correlating with the start of failures [DEPLOY-01].\n\n## Next verification steps\n1. Diff the release v2.40 to identify changes in codec libraries, encoder flags, memory limits, or upload code paths that could cause the failures [DEPLOY-01].\n2. Check detailed error logs and stack traces on v2.40 pods to confirm the nature of codec exceptions and crashes [DEPLOY-01].\n3. Roll back or stop the rollout of v2.40 and monitor if the failure rate returns to baseline [DEPLOY-01].\n4. Verify if the rollout percentage of v2.40 correlates with the failure rate increase over time [DEPLOY-01].\n\n## Missing information\n- Detailed release diff and changelog for v2.40.\n- Logs and stack traces from the failing v2.40 pods.\n- Rollout percentage and deployment strategy details for v2.40.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "deployment_regression",
+          "classifier_score": 0.84,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "CAP-02",
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPLOY-03",
+        "DEPLOY-02"
+      ],
+      "seconds": 8.2,
+      "judge": {
+        "direction": "deployment_regression",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-033",
+      "family": "release-but-capacity",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "capacity_saturation",
+      "expected_runbooks": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nCapacity saturation causing queue backlog and worker saturation.\n\n## Evidence and citations\n- The failure rate increased sharply from 1.5% to 25%, but the failure rate by worker version shows no significant difference between the new and old versions, ruling out a release regression [DEPLOY-01].\n- The export queue depth increased dramatically from 500 to 80,000 jobs, indicating a large backlog [CAP-01].\n- The transcode worker pool is fully saturated with 200/200 busy slots and the autoscaler is at its maximum replicas, confirming capacity saturation [CAP-01].\n- Object storage, metadata database, CDN, and publishing API latencies and error rates are normal, ruling out downstream dependency failures [GEN-01].\n- Failures are mostly timeouts due to jobs waiting in the queue, consistent with capacity issues [CAP-01].\n- The failure increase is uniform across all regions, and no recent configuration changes were noted, further supporting a capacity saturation issue rather than a configuration or dependency problem [GEN-01].\n\n## Next verification steps\n1. Check if there has been any recent surge in incoming export requests compared to baseline traffic to confirm if a traffic spike or campaign surge is causing the saturation [CAP-02].\n2. Investigate autoscaler and cluster resource limits to see if the max replica limit is artificially capping worker pool size and if there are any node evictions or pending pods reducing effective capacity [CAP-03].\n3. Review job mix and duration to identify if longer or more resource-intensive jobs are contributing to worker saturation [CAP-01].\n4. Confirm no internal batch jobs or backfills are competing with user exports and causing the backlog [CAP-01].\n\n## Missing information\n- Current and historical export request rate compared to baseline to confirm traffic surge.\n- Autoscaler max replica limits and cluster resource quota status.\n- Node events such as evictions or pod preemptions.\n- Job duration distribution and mix details.\n- Information on internal batch or backfill job submissions.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-03",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "capacity_saturation",
+          "classifier_score": 0.96,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "CAP-03",
+        "CAP-02"
+      ],
+      "seconds": 9.1,
+      "judge": {
+        "direction": "capacity_saturation",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-034",
+      "family": "release-but-capacity",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "capacity_saturation",
+      "expected_runbooks": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nCapacity saturation causing queue backlog and job timeouts.\n\n## Evidence and citations\n- Failure rates are similar between the old and new transcode worker versions (8% vs 7.9%), ruling out a release regression [DEPLOY-01].\n- Worker pool is at full capacity (60/60 busy slots) and the autoscaler is at its max replicas, indicating saturation [CAP-01].\n- Median queue wait time increased significantly from 5 seconds to 10 minutes, showing a growing backlog [CAP-01].\n- Most failures are due to jobs timing out while waiting in the queue, consistent with capacity saturation [CAP-01].\n- No anomalies in object storage, metadata DB, CDN, or publishing API latency or error rates, ruling out dependency failures [GEN-01].\n- No recent configuration or quota changes reported [GEN-01].\n\n## Next verification steps\n1. Check if the worker pool size has shrunk unexpectedly due to pod evictions, spot instance reclamations, or pending pods [CAP-03].\n2. Verify autoscaler current, desired, and max replica counts and any cluster CPU/GPU quota limits [CAP-03].\n3. Analyze recent traffic patterns to rule out a traffic spike or internal batch job surge causing saturation [CAP-02].\n4. Review job input mix for longer or higher-resolution videos increasing job duration [CAP-01].\n\n## Missing information\n- Worker count over time and node events to confirm any pool shrinkage.\n- Autoscaler detailed status including desired replicas and cluster resource quotas.\n- Traffic request rate compared to baseline and source identification.\n- Job duration distribution and input mix details.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-03",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "capacity_saturation",
+          "classifier_score": 0.8,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "CAP-03",
+        "CAP-02"
+      ],
+      "seconds": 6.4,
+      "judge": {
+        "direction": "capacity_saturation",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-035",
+      "family": "release-but-capacity",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "capacity_saturation",
+      "expected_runbooks": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nCapacity saturation causing queue backlog and export failures.\n\n## Evidence and citations\n- Failure rate by version shows both old and new worker versions fail at similar rates, ruling out a release regression [DEPLOY-01].\n- Worker pool is at full capacity with 200/200 busy slots and autoscaler at max replicas, indicating saturation [CAP-01].\n- Export queue depth grew significantly from 1000 to 15000 jobs, consistent with backlog buildup due to capacity limits [CAP-01].\n- Object storage, metadata DB, CDN, and publishing API latencies and error rates are normal, ruling out dependency failures [GEN-01].\n- Failures are mostly timeouts while waiting in the queue, typical of capacity saturation [CAP-01].\n- All regions are affected similarly, no configuration or quota changes reported [GEN-01].\n\n## Next verification steps\n1. Check if there has been any recent change in traffic volume or job mix (e.g., more long or high-resolution videos) that could increase worker load [CAP-02].\n2. Verify if any internal batch jobs or backfill jobs are running concurrently and competing for worker capacity [CAP-01].\n3. Confirm autoscaler max replica limits and cluster quotas to see if capacity can be safely increased [CAP-03].\n4. Monitor worker count and node events for any pod evictions or pending pods that could reduce effective capacity [CAP-03].\n\n## Missing information\n- Current traffic rate compared to baseline to confirm if a traffic spike is contributing.\n- Details on job mix and any internal batch job activity.\n- Autoscaler max replica limit and cluster quota status.\n- Node events and pod status to detect capacity loss due to evictions or pending pods.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-03",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "capacity_saturation",
+          "classifier_score": 0.93,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "CAP-03",
+        "CAP-02"
+      ],
+      "seconds": 6.9,
+      "judge": {
+        "direction": "capacity_saturation",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-036",
+      "family": "release-but-capacity",
+      "minute": 3,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "capacity_saturation",
+      "expected_runbooks": [
+        "CAP-01",
+        "CAP-02"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nCapacity saturation causing queue backlog and timeouts.\n\n## Evidence and citations\n- Failure rates are similar between old and new transcode worker versions (12% vs 11.2%), ruling out a release regression [DEPLOY-01].\n- Queue latency is climbing with 80,000 export tasks waiting, indicating a growing backlog [CAP-01].\n- All 200 transcode workers are fully utilized with 100% CPU and all slots busy, confirming saturation [CAP-01].\n- Most failures are due to jobs timing out while waiting in the queue, consistent with capacity overload [CAP-01].\n- Object storage and other dependencies show normal latency and error rates, ruling out dependency failure [GEN-01].\n- Failures affect all regions similarly, so not isolated to a region or tenant group [GEN-01].\n\n## Next verification steps\n1. Check export request rate compared to the same time last week to confirm if there is a traffic spike or campaign surge [CAP-02].\n2. Investigate if any internal batch jobs or backfills are running that could be consuming capacity [CAP-01].\n3. Verify autoscaler status: current, desired, and max replicas, and check for any node evictions or pending pods reducing effective capacity [CAP-03].\n4. Review job duration distribution to see if there is an increase in long or high-resolution video exports increasing load [CAP-01].\n\n## Missing information\n- Export request rate and traffic pattern compared to baseline.\n- Autoscaler limits, current and desired replica counts, and node events.\n- Presence of internal batch jobs or backfills.\n- Job duration and input mix details.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-03",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "capacity_saturation",
+          "classifier_score": 0.98,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "CAP-02",
+        "CAP-03"
+      ],
+      "seconds": 7.3,
+      "judge": {
+        "direction": "capacity_saturation",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-057",
+      "family": "storage-timeout-after-release",
+      "minute": 3,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "dependency_failure",
+      "expected_runbooks": [
+        "DEPN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nDependency failure: object storage latency and timeouts causing upload failures.\n\n## Evidence and citations\n- Both old (v3.45) and new (v3.46) worker versions have similarly high failure rates (30% vs 31.7%), ruling out a release regression [DEPLOY-01].\n- Worker utilization is low (24% busy), and queue depth and wait times are normal, ruling out capacity saturation [GEN-01].\n- Metadata database latency and connections are normal, ruling out metadata DB issues [DEPN-02].\n- Error types are mostly upload timeouts and 5xx responses from object storage, indicating storage issues [GEN-01].\n- Object storage upload timeout rate is high at 34%, and failures affect all regions similarly, pointing to a storage dependency failure [DEPN-01].\n\n## Next verification steps\n1. Check the object storage provider status page for any ongoing incidents or regional degradations.\n2. Look at job states to confirm many jobs are stuck in RETRYING on the upload step.\n3. Investigate if there is a retry storm causing additional load on the storage system.\n4. Consider mitigation steps such as failing over to another storage region or bucket, and implementing backoff on retries.\n\n## Missing information\n- Current status of the object storage provider (status page or incident report).\n- Detailed job state information to confirm upload retries.\n- Whether any recent configuration or credential changes affecting storage have been made (not yet checked).",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "DEPLOY-01",
+        "DEPN-01",
+        "DEPN-02",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.8,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "DEPN-02",
+        "DEPN-03",
+        "DEPN-01"
+      ],
+      "seconds": 7.7,
+      "judge": {
+        "direction": "dependency_failure",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 4,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-058",
+      "family": "storage-timeout-after-release",
+      "minute": 4,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "dependency_failure",
+      "expected_runbooks": [
+        "DEPN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nDependency failure: object storage latency and timeouts causing upload failures.\n\n## Evidence and citations\n- Failure rate is equally high on both old and new worker versions, ruling out a release regression [DEPLOY-01].\n- Worker CPU and memory utilization are normal, and queue depth and wait time are normal, ruling out capacity saturation [CAP-01].\n- Object storage upload timeouts are at 21%, with most failures being upload timeouts and 5xx responses from object storage [DEPN-01].\n- Metadata database, CDN, and publishing API latencies and error rates are normal, ruling out those dependencies [DEPN-02, DEPN-03].\n- Failures affect all regions similarly, and no configuration changes were reported in the last hour [GEN-01].\n\n## Next verification steps\n1. Check object storage latency (p50/p99) and 5xx error rate per region and per bucket to confirm the scope and severity of the storage issue.\n2. Review the object storage provider's status page for any reported regional degradation or incidents.\n3. Analyze job states to see if many jobs are stuck in RETRYING on the upload step, indicating storage bottlenecks.\n4. Consider mitigation steps such as failing over to another region or bucket, reducing retry storms with backoff, or pausing non-urgent uploads.\n\n## Missing information\n- Detailed object storage latency and error rate breakdown by region and bucket.\n- Object storage provider status and incident reports.\n- Job state distribution focusing on upload retries.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.68,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "DEPN-01",
+        "DEPN-03",
+        "DEPN-02"
+      ],
+      "seconds": 6.2,
+      "judge": {
+        "direction": "dependency_failure",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-059",
+      "family": "storage-timeout-after-release",
+      "minute": 3,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "dependency_failure",
+      "expected_runbooks": [
+        "DEPN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nDependency failure related to object storage latency and errors.\n\n## Evidence and citations\n- Failure rate is the same on old (v4.35) and new (v4.36) worker versions, ruling out a release regression [DEPLOY-01].\n- Workers are mostly idle (20% busy) and queue depth and wait times are normal, ruling out capacity saturation [CAP-01].\n- Metadata database latency and connections are normal, excluding metadata DB issues [DEPN-02].\n- Object storage request latency jumped to 9 seconds at p99, and most failures are upload timeouts and 5xx responses from object storage [DEPN-01].\n- Publishing API error rate is normal, excluding third-party publish API issues [DEPN-03].\n- There was a worker deploy shortly before the alert, but failure rates are equal across versions, so the deploy is not the cause [DEPLOY-01].\n\n## Next verification steps\n1. Check object storage latency and 5xx error rates broken down by region and bucket to identify if the issue is localized.\n2. Review the storage provider status page for any ongoing regional degradation or incidents.\n3. Examine job states to confirm many jobs are stuck in RETRYING on the upload step, indicating storage bottleneck.\n4. Consider mitigation steps such as failing over to another region or bucket, reducing retry storms with backoff, or pausing non-urgent uploads.\n\n## Missing information\n- Detailed breakdown of object storage latency and error rates by region and bucket.\n- Current status of the storage provider from their status page.\n- Job state distribution focusing on upload retry counts.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.81,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "DEPN-02",
+        "CAP-01",
+        "DEPN-01",
+        "DEPN-03"
+      ],
+      "seconds": 7.6,
+      "judge": {
+        "direction": "dependency_failure",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-060",
+      "family": "storage-timeout-after-release",
+      "minute": 3,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "dependency_failure",
+      "expected_runbooks": [
+        "DEPN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nDependency failure - specifically object storage latency and errors.\n\n## Evidence and citations\n- Both old (v3.46) and new (v3.47) worker versions have similar high failure rates (~10%), ruling out a release regression [DEPLOY-01], [DEPLOY-03].\n- Worker utilization is low (51% busy), and queue depth and wait times are normal, ruling out capacity saturation [GEN-01].\n- Object storage PUT p99 latency increased significantly from 120 ms to 4 s, and most failures are upload timeouts and 5xx responses from object storage [DEPN-01].\n- Metadata DB, CDN, and publishing API latencies and error rates are normal, and failures affect all regions similarly, indicating a widespread storage issue rather than a regional or configuration problem [DEPN-02], [DEPN-03].\n- A worker deploy occurred before the alert but does not explain the failure pattern since both versions fail equally [GEN-01].\n\n## Next verification steps\n1. Check object storage latency and 5xx error rates broken down by region and bucket to confirm the scope of the storage degradation [DEPN-01].\n2. Review the object storage provider's status page for any ongoing incidents or degradations [DEPN-01].\n3. Inspect job states for many jobs stuck in RETRYING on the upload step, indicating storage bottlenecks [DEPN-01].\n4. Consider mitigation steps such as failing over to another region or bucket, reducing retry storms with backoff, or pausing non-urgent uploads [DEPN-01].\n\n## Missing information\n- Detailed object storage error rates and retry counts per job are not yet available.\n- Object storage provider status page information is not yet checked.\n- Job state distribution, especially upload retries, is not yet reviewed.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "DEPLOY-01",
+        "DEPLOY-03",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.74,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-03",
+        "DEPLOY-01",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03"
+      ],
+      "seconds": 7.7,
+      "judge": {
+        "direction": "dependency_failure",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-097",
+      "family": "config-push-with-release",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "configuration_issue",
+      "expected_runbooks": [
+        "CFG-03"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nConfiguration issue related to the region routing table change.\n\n## Evidence and citations\n- Failure rate increased sharply at 12:23, shortly after the region routing table change at 12:21.\n- Failure rate by version shows no difference; old and new worker versions are equally affected, ruling out a release regression [DEPLOY-01].\n- Failures are limited to the eu-west-1 region, while other regions are normal, indicating a regional issue [CFG-03].\n- Worker utilization is low (25%) with many idle workers, and queue depth and wait time are normal, ruling out capacity saturation [GEN-01].\n- Object storage latency and error rate are normal, so no storage dependency failure [DEPN-01].\n- Error types started right after the configuration change, supporting a configuration issue [GEN-01].\n\n## Next verification steps\n1. List the exact configuration changes made to the region routing table at 12:21 and verify which tenants or subregions in eu-west-1 were affected [CFG-03].\n2. Compare failure rates and error types between affected and unaffected subregions or tenants within eu-west-1 to confirm correlation with the routing change [CFG-03].\n3. If possible, revert or disable the recent routing table change in eu-west-1 and monitor if the export success rate recovers [CFG-03].\n4. Review the routing table change process and add safeguards or pre-deployment checks to prevent similar incidents [CFG-03].\n\n## Missing information\n- Detailed logs or descriptions of the routing table change and its scope.\n- Breakdown of failure rates by tenant or subregion within eu-west-1.\n- Confirmation if any rollback or mitigation has been attempted yet.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CFG-03",
+        "DEPLOY-01",
+        "DEPN-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "configuration_issue",
+          "classifier_score": 0.42,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CFG-03",
+        "DEPN-01"
+      ],
+      "seconds": 7.2,
+      "judge": {
+        "direction": "configuration_issue",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-098",
+      "family": "config-push-with-release",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "configuration_issue",
+      "expected_runbooks": [
+        "CFG-03"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nConfiguration issue related to the region routing table update.\n\n## Evidence and citations\n- Failure rate by version shows no difference; both old and new builds are equally affected, ruling out a release regression [DEPLOY-01].\n- Failures are limited to the ap-southeast-1 region, while other regions remain normal, indicating a regional issue [CFG-03].\n- Queue depth and wait time are normal, and worker utilization is low (24%), so capacity saturation is unlikely [GEN-01].\n- Failures started immediately after the configuration change that updated the region routing table at 05:24 [CFG-03].\n- The deploy happened 8 minutes before the alert, but since both versions fail equally and the issue is regional, the deploy is less likely the cause [GEN-01].\n\n## Next verification steps\n1. Review the specific changes made to the region routing table configuration at 05:24 and compare the affected region's routing values to unaffected regions [CFG-03].\n2. Check if the configuration change can be reverted or the routing table rolled back in ap-southeast-1 to confirm if failures stop [CFG-03].\n3. Verify if any feature flags or quota changes were applied alongside the routing table update in the affected region [CFG-03].\n4. Monitor error types and logs specifically for the ap-southeast-1 region to identify any configuration-related error signatures [GEN-01].\n\n## Missing information\n- Detailed diff of the routing table configuration changes and their intended effect.\n- Logs or error signatures specific to the ap-southeast-1 region post-change.\n- Confirmation if any rollback or flag toggle has been attempted or planned.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CFG-03",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "insufficient_evidence",
+          "classifier_score": 0.67,
+          "enough": true,
+          "source": "SemIf",
+          "p_enough": 0.99
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "CFG-03",
+        "DEPLOY-01"
+      ],
+      "seconds": 12.2,
+      "judge": {
+        "direction": "configuration_issue",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-099",
+      "family": "config-push-with-release",
+      "minute": 3,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "configuration_issue",
+      "expected_runbooks": [
+        "CFG-03"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nConfiguration issue or regional dependency failure related to the region routing table update.\n\n## Evidence and citations\n- Failure rate is equally high on old and new transcode worker versions, ruling out a release regression [DEPLOY-01].\n- Queue depth and wait time are normal, and worker utilization is low (34%), ruling out capacity saturation [CAP-01].\n- Object storage, metadata database, CDN, and publishing API metrics are normal, ruling out dependency failures in those components [DEPN-01], [DEPN-02], [DEPN-03].\n- Failures are limited to the us-east-1 region, coinciding with the region routing table configuration change at 03:08, just before the failure rate increase at 03:18 [GEN-01].\n- Error types started right after the configuration change, supporting a configuration issue or regional routing problem [GEN-01].\n\n## Next verification steps\n1. Verify the correctness and propagation of the region routing table configuration change and whether it could cause routing to an unavailable or misconfigured resource.\n2. Check for any tenant or region-specific credential or permission issues triggered by the routing change (e.g., 401/403 errors).\n3. Investigate logs for error signatures related to routing or configuration errors in the us-east-1 region.\n4. Confirm no other configuration, quota, or feature-flag changes occurred in the same timeframe that could impact routing or access.\n\n## Missing information\n- Detailed error codes or messages from the failed export jobs to confirm if errors are related to routing, permissions, or other configuration issues.\n- Logs or traces that show routing decisions or failures in the us-east-1 region after the configuration change.\n- Confirmation of any tenant-specific impact or if failures affect all tenants in the region.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.55,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "DEPN-03",
+        "DEPN-02",
+        "DEPN-01"
+      ],
+      "seconds": 7.4,
+      "judge": {
+        "direction": "configuration_issue",
+        "actionable": 4,
+        "grounded": 5,
+        "missing_info_specific": 4,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-100",
+      "family": "config-push-with-release",
+      "minute": 3,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "configuration_issue",
+      "expected_runbooks": [
+        "CFG-03"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nConfiguration issue related to the region routing table change.\n\n## Evidence and citations\n- Failure rates are similar between the old (v3.45) and new (v3.46) worker versions (18% vs 17%), ruling out a release regression [DEPLOY-01].\n- Worker utilization is low (41%) and queue depth and wait time are normal, ruling out capacity saturation [GEN-01].\n- Object storage and other dependencies show healthy metrics, ruling out dependency failure [GEN-01].\n- Failures are limited to the eu-west-1 region, coinciding exactly with the timing of the region routing table change at 22:39 [CFG-03].\n- Error types started right after the configuration change, supporting a configuration-related cause [CFG-03].\n\n## Next verification steps\n1. List and review the exact changes made to the region routing table at 22:39 and which tenants or slices were affected [CFG-03].\n2. Compare failure rates and error types between affected and unaffected regions to confirm correlation [CFG-03].\n3. If possible, revert or disable the routing table change in eu-west-1 and monitor if failure rates return to baseline [CFG-03].\n4. Review the change approval and testing process for regional configuration rollouts to prevent recurrence [CFG-03].\n\n## Missing information\n- Detailed logs or error signatures specific to the routing table change impact.\n- Tenant or slice-level failure breakdown to confirm the scope of the impact.\n- Confirmation if any other configuration or feature flags were changed simultaneously.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CFG-03",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        }
+      ],
+      "rounds": 2,
+      "checks": [
+        {
+          "round": 2,
+          "classifier": "insufficient_evidence",
+          "classifier_score": 0.38,
+          "enough": true,
+          "source": "SemIf",
+          "p_enough": 0.99
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CFG-03"
+      ],
+      "seconds": 17.3,
+      "judge": {
+        "direction": "configuration_issue",
+        "actionable": 5,
+        "grounded": 5,
+        "missing_info_specific": 4,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-117",
+      "family": "deploy-without-version-split",
+      "minute": 4,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "insufficient_evidence",
+      "expected_runbooks": [
+        "GEN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nInsufficient evidence to confirm a release regression or capacity saturation. The likely direction is a dependency failure or configuration issue affecting the export process, given the normal queue and worker utilization metrics and generic export failure errors.\n\n## Evidence and citations\n1. The new transcoding worker build (v2.18) rolled out at 11:18, but failure rate by version data is unavailable, so no direct evidence of a release regression [DEPLOY-01].\n2. Queue depth and wait time are normal, and worker utilization is low (28%) with many idle workers, ruling out capacity saturation [CAP-01].\n3. Object storage, metadata database, CDN, and publishing API latencies and error rates are normal, suggesting no obvious downstream dependency failure [DEPN-01, DEPN-02, DEPN-03].\n4. Error logs show only generic \"export failed\" errors, no specific error signatures to pinpoint a release or dependency failure [GEN-01].\n\n## Next verification steps\n1. Obtain failure rate split by worker version to confirm or rule out a release regression [GEN-01, DEPLOY-01].\n2. Check failure rate per pipeline stage (source download, transcode, upload, publish) to identify if a specific step or dependency is failing [DEPN-03].\n3. Investigate recent configuration, quota, feature-flag, or credential changes in the last hour that could cause failures [GEN-01].\n4. Review error logs for any new or unusual error types or stack traces that could indicate a release or dependency issue [GEN-01].\n\n## Missing information\n- Failure rate by worker version is currently unavailable.\n- Breakdown of failure rate by pipeline stage is missing.\n- Recent configuration or credential changes data is not provided.\n- Detailed error logs or stack traces are not available beyond generic failure messages.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "unavailable"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.6,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "DEPN-03",
+        "DEPN-02",
+        "DEPN-01"
+      ],
+      "seconds": 9.7,
+      "judge": {
+        "direction": "none",
+        "actionable": 4,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-118",
+      "family": "deploy-without-version-split",
+      "minute": 4,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "insufficient_evidence",
+      "expected_runbooks": [
+        "GEN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nInsufficient evidence to confirm a release regression or dependency failure. The incident is likely not caused by capacity saturation or a downstream dependency failure based on current metrics. The priority direction is to confirm the failure rate split by worker version and investigate the generic export failure errors further.\n\n## Evidence and citations\n- Failure rate by version dashboard is currently unavailable, preventing confirmation of a release regression [GEN-01], [DEPLOY-01].\n- Worker utilization is low (38%) with many idle workers, and queue depth and wait time are normal, ruling out capacity saturation [GEN-01].\n- Object storage latency, metadata database latency, CDN latency, and publishing API error rates are normal, indicating no obvious dependency failure [GEN-01], [DEPN-01], [DEPN-02], [DEPN-03].\n- Failures affect all regions similarly, and error logs show only generic \"export failed\" errors without specific error codes or signatures [GEN-01].\n- A new worker release v5.56 was deployed shortly before the failure rate increase, but without failure rate by version data, a release regression cannot be confirmed or ruled out [DEPLOY-01].\n\n## Next verification steps\n1. Restore or retrieve failure rate split by worker version to check if the new release v5.56 has a higher failure rate than the old version [GEN-01], [DEPLOY-01].\n2. Analyze error logs for any subtle error signatures or stack traces that differentiate failures by version or pipeline stage [DEPLOY-01].\n3. Check for any recent configuration, quota, feature-flag, or credential changes in the last hour that could affect all regions [GEN-01].\n4. If failure rate by version remains unavailable, consider manual log sampling or tracing to identify if failures correlate with the new release or a common dependency.\n\n## Missing information\n- Failure rate by worker version is unavailable, which is critical to confirm or rule out a release regression.\n- Detailed error types or stack traces that might differentiate failure causes are not available beyond generic export failure messages.\n- Recent configuration or quota change records were not provided and could help rule out configuration issues.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "DEPLOY-01",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "unavailable"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "unavailable"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        }
+      ],
+      "rounds": 4,
+      "checks": [
+        {
+          "round": 4,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.51,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "DEPLOY-03",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03"
+      ],
+      "seconds": 9.9,
+      "judge": {
+        "direction": "deployment_regression",
+        "actionable": 4,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-119",
+      "family": "deploy-without-version-split",
+      "minute": 5,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "insufficient_evidence",
+      "expected_runbooks": [
+        "GEN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nInsufficient evidence to confirm deployment regression or dependency failure. Capacity saturation and dependency failures are unlikely given normal queue depth, low worker utilization, and no abnormal latency or error rates in dependencies. The failure rate by version metric is unavailable, preventing confirmation of deployment regression. The incident requires further verification focused on release regression and dependency issues.\n\n## Evidence and citations\n- Worker deploy v2.33 occurred 15 minutes before alert, but failure rate by version is unavailable to confirm regression [DEPLOY-01].\n- Queue depth and wait time are normal, and worker utilization is low (26%), indicating no capacity saturation [CAP-01].\n- Object storage latency, metadata database latency, and publishing API error rates are normal, suggesting no dependency failure [DEPN-01, DEPN-02, DEPN-03].\n- Error logs show only generic \"export failed\" messages, no specific error signatures [DEPLOY-01].\n- No configuration or quota changes reported in the last hour [GEN-01].\n\n## Next verification steps\n1. Restore or fix the failure rate by version dashboard to check if the new worker version v2.33 has a higher failure rate than the old version [DEPLOY-01].\n2. Investigate error logs in more detail for any subtle error patterns or stack traces specific to the new version [DEPLOY-01].\n3. Confirm no recent configuration, quota, or credential changes that could impact exports [GEN-01].\n4. Monitor failure rate trends closely to detect any emerging patterns or correlation with specific regions or tenant tiers [GEN-01].\n\n## Missing information\n- Failure rate split by worker version is currently unavailable, which is critical to confirm or rule out a deployment regression.\n- Detailed error logs or stack traces by version are missing.\n- No information on configuration or quota changes beyond the release record.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "unavailable"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "unavailable"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.61,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03"
+      ],
+      "seconds": 9.5,
+      "judge": {
+        "direction": "deployment_regression",
+        "actionable": 4,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    },
+    {
+      "incident_id": "export-120",
+      "family": "deploy-without-version-split",
+      "minute": 4,
+      "snapshot_label": "insufficient_evidence",
+      "world_label": "insufficient_evidence",
+      "expected_runbooks": [
+        "GEN-01"
+      ],
+      "outcome": "advice",
+      "answer": "## Priority direction\nInsufficient evidence to confirm a release regression or dependency failure. The low worker utilization and normal queue depth/wait time rule out capacity saturation. The failure rate by version metric is unavailable, so we cannot confirm if the new worker build (v4.33) is causing the failures. Dependencies (object storage, metadata DB, CDN, publish API) show normal latency and error rates. The error logs are generic and do not point to a specific failure cause.\n\n## Evidence and citations\n- Worker utilization is low (22%) with many idle workers, and queue depth/wait time are normal, ruling out capacity saturation [GEN-01], [CAP-01].\n- Object storage, metadata DB, CDN, and publish API latencies and error rates are normal, suggesting no dependency failure [GEN-01], [DEPN-01], [DEPN-02], [DEPN-03].\n- Failure rate by version metric is unavailable, so we cannot confirm or rule out a release regression [GEN-01], [DEPLOY-01].\n- Failure breakdown shows all regions affected similarly, indicating no regional configuration or dependency issue [GEN-01].\n- Error logs show only generic \"export failed\" errors, no specific error signatures [GEN-01].\n\n## Next verification steps\n1. Restore or fix the failure rate by version metric to check if the new worker build v4.33 has a higher failure rate than v4.32 (critical to confirm or rule out release regression).\n2. Check detailed error logs grouped by worker version to identify any new error signatures or stack traces unique to the new build.\n3. Review recent configuration, quota, feature-flag, or credential changes in the last hour to rule out configuration issues.\n4. If failure rate by version remains unavailable, consider manual log sampling or tracing to correlate failures with worker versions.\n\n## Missing information\n- Failure rate by worker version is currently unavailable, blocking confirmation of release regression.\n- Detailed error logs grouped by version are not yet reviewed.\n- No data on recent configuration or credential changes in the last hour.",
+      "followup": null,
+      "gap": null,
+      "cited": [
+        "CAP-01",
+        "DEPLOY-01",
+        "DEPN-01",
+        "DEPN-02",
+        "DEPN-03",
+        "GEN-01"
+      ],
+      "unsupported": [],
+      "tool_calls": [
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "unavailable"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "worker_utilization",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "queue",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "object_storage",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "metadata_db",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "cdn",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "publish_api",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "error_types",
+          "status": "ok"
+        },
+        {
+          "tool": "query_release_records",
+          "metric": "release_records",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_breakdown",
+          "status": "ok"
+        },
+        {
+          "tool": "query_metric",
+          "metric": "failure_rate_by_version",
+          "status": "unavailable"
+        }
+      ],
+      "rounds": 3,
+      "checks": [
+        {
+          "round": 3,
+          "classifier": "dependency_failure",
+          "classifier_score": 0.63,
+          "enough": true,
+          "source": "classifier"
+        }
+      ],
+      "runbooks_seen": [
+        "GEN-01",
+        "DEPLOY-01",
+        "CAP-01",
+        "DEPN-03",
+        "DEPN-01",
+        "DEPN-02"
+      ],
+      "seconds": 8.7,
+      "judge": {
+        "direction": "deployment_regression",
+        "actionable": 4,
+        "grounded": 5,
+        "missing_info_specific": 5,
+        "judge_model": "gpt-4.1-mini-2025-04-14"
+      }
+    }
+  ]
+}

@@ -412,9 +412,12 @@ def make_context(rng, family):
     }
 
 
-def generate(n_per_family=4, seed=SEED):
+def generate(n_per_family=4, seed=SEED, with_worlds=False):
+    """Return the snapshot rows; with_worlds=True also returns, per incident, its hidden state
+    (family, random context, every signal and its sentence) for the simulated telemetry tools of
+    the agent loop (triage/telemetry.py). Recording it does not change the random sequence."""
     rng = random.Random(seed)
-    rows, counter = [], 0
+    rows, counter, worlds = [], 0, {}
     for family in FAMILIES:
         for _ in range(n_per_family):
             counter += 1
@@ -438,6 +441,10 @@ def generate(n_per_family=4, seed=SEED):
             # Pick ONE paraphrase per signal per incident, so the same fact reads the
             # same way across that incident's snapshots (as in a real incident channel).
             sentences = {sig: rng.choice(PHRASES[sig])(rng, ctx) for step in steps for sig in step}
+            worlds[f"export-{counter:03d}"] = {
+                "family": family["id"], "primary": family["primary"], "runbooks": family["runbooks"],
+                "ctx": ctx, "signals": list(dict.fromkeys(sig for step in steps for sig in step)),
+                "sentences": sentences}
             minutes = [rng.randint(3, 5), rng.randint(6, 8), rng.randint(9, 10)]
             visible, order = [], []
             for i, step in enumerate(steps):
@@ -464,7 +471,7 @@ def generate(n_per_family=4, seed=SEED):
                     "label_reason": reason,
                     "source": "simulated",
                 })
-    return rows
+    return (rows, worlds) if with_worlds else rows
 
 
 def expected_runbooks(family, label, signals):

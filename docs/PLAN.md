@@ -99,10 +99,27 @@ Streamlit → TF-IDF + LR（排查方向）→ BGE + FAISS 全库检索 → 按�
 | 检索：B vs C，正确 runbook 进 Top‑3 | ✅ | test 有明确方向的 31 条：**0.81 → 0.94**；证据不足的 29 条命中 GEN‑01：0.66 → 1.00；分类器判错的 11 条：0.91 → 0.82（软加权的代价） |
 | 「给建议」门槛 0.5 | ✅ 放弃 | out-of-fold：错误建议 8 → 4，但多问 19 次；回答实验里 gpt‑4.1‑mini 会纠正分类器的错误提示，门槛只增加追问（test 8 → 12 / 31） |
 | 回答质量：A / B / C（gpt‑4.1‑mini 生成 + 不看标签的 LLM 评审） | ✅ | 明确快照方向正确率 A/B/C 都是 100%（上限效应）；引用正确 runbook：B 81% → C 94%；证据不足时硬给方向：A 100%、B 97%、C 90%，Copilot（C+ask）0%，代价是 26% 的明确快照也追问 |
+| E：Agent 循环（从第一个快照开始，查模拟监控） | ✅ | 明确案例：不带工具 0/16 → Agent 11/16（另 5 次追问，0 次错误）；证据不足的 4 起：0 次硬给方向。第一版用分类器判断证据：16/16，但 4 起里有 3 起硬给方向（被「X 正常」的句子骗了），所以改回 SemIf |
 | D：SemIf 证据判断（20% 分层抽样） | ✅ | 验证集上五选一问法最好（1.00，二选一只有 0.60）；误追问 test 43% → 14%、手写 25% → 0%、新题 25% → 25%；证据不足时仍 0% 硬给方向；只用 SemIf 太保守（57–75% 追问）。样本小，仅供参考 |
 | 模型路由 | ⬜ | 可选 |
 
 文件：[triage/evaluate_retrieval.py](../triage/evaluate_retrieval.py)、[triage/evaluate_answers.py](../triage/evaluate_answers.py)、[reports/retrieval_results.md](../reports/retrieval_results.md)、[reports/answer_results.md](../reports/answer_results.md)、[reports/classifier_results.md](../reports/classifier_results.md)
+
+## 阶段 7 · Agent 循环 ✅
+
+```
+用户输入 → TF-IDF + LR（初步方向）→ BGE + FAISS（runbook）→ 初始化事故状态
+→ [LLM 读状态 → 要调用工具吗？ 是 → 查指标/发布记录 → 记录结果并重新检索 runbook → 再问 LLM]
+→ 否 → SemIf：证据够了吗？ 够 → 返回带引用的建议；不够 → 还能补查吗？ 能 → 记下待查指标、继续；不能 → 追问用户/说明证据缺口
+```
+
+| 组件 | 实现 | 知识点 | 文件 |
+|---|---|---|---|
+| 模拟监控 | 生成器记录每起事故的隐藏状态（数据不变）；9 个指标 + 发布记录，读数沿用事故自己的句子和数字；证据不足场景里关键数据查不到 | L4b 模拟数据 | [triage/telemetry.py](../triage/telemetry.py) |
+| 工具 | `query_metric`、`query_release_records`、`search_runbooks`（OpenAI 函数调用） | L6 Agent、工具调用 | [triage/agent.py](../triage/agent.py) |
+| RAG 跟上新证据 | 每轮工具调用后用「描述 + 新证据」重新检索，新 runbook 补进状态 | L5 RAG | 同上 |
+| 证据判断 | SemIf（五选一问法）读「描述 + 工具结果 + 查不到的数据」；SemIf 离线时用分类器兜底 | L7 决策模型 | 同上 |
+| 界面 | 侧栏「Agent loop with tools」开关；4 个带模拟监控的示例；调查过程表 | L6 | [app.py](../app.py) |
 
 ## 阶段 6 · 交付 🟡
 
@@ -128,5 +145,7 @@ ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf
 .venv/bin/python -m triage.evaluate_final        # 最终测试（只跑一次；回答已缓存）
 ~/Desktop/SemIf-OpenJev/.venv/bin/python semif_server.py --gpu-layers -1   # SemIf 服务（另开终端）
 .venv/bin/python -m triage.evaluate_semif --fraction 0.2   # 实验 D（20% 抽样）
+.venv/bin/python -m triage.evaluate_agent --split val       # 实验 E：先在验证集检查设计
+.venv/bin/python -m triage.evaluate_agent --split test      # 实验 E：test（结果已缓存）
 .venv/bin/streamlit run app.py
 ```

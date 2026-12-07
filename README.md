@@ -5,7 +5,9 @@ A course final project. Given what is visible in the first 5-10 minutes of an in
 1. a **TF-IDF + Logistic Regression** classifier (trained on our labels) decides what to investigate first: release regression, capacity, dependency, configuration, or "not enough evidence yet";
 2. **BGE + FAISS** searches the runbook library with the raw description, and the classifier's scores adjust the ranking (soft weighting);
 3. an LLM writes cited next steps, or the Copilot asks one follow-up question when the evidence is not enough;
-   the SemIf decision model (optional) gives a second opinion before the Copilot asks.
+   the SemIf decision model (optional) gives a second opinion before the Copilot asks;
+4. optionally, an **agent loop** lets the LLM investigate first: it calls tools (metrics, release records,
+   runbook search) over simulated telemetry until SemIf finds the evidence sufficient.
 
 * **[report.md](report.md)**: project report (draft)
 * **[docs/PLAN.md](docs/PLAN.md)**: plan, course concepts and software per step, status
@@ -53,6 +55,8 @@ The trained models and the runbook index are in `models/`. The LLM backend is Op
 .venv/bin/python -m triage.evaluate_answers         # A/B/C answer quality (API key; answers cached)
 .venv/bin/python -m triage.evaluate_final           # one-time final test on data/final_test.jsonl
 .venv/bin/python -m triage.evaluate_semif           # experiment D (needs semif_server.py running)
+.venv/bin/python -m triage.evaluate_agent --split test  # experiment E: agent loop (API key; SemIf used if running)
+.venv/bin/python -m triage.agent                    # run three simulated incidents through the agent loop
 .venv/bin/python -m triage.representation_analysis  # TF-IDF vs BGE ablation
 .venv/bin/python -m triage.graph                    # run the demo examples through the workflow
 ```

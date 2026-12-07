@@ -40,3 +40,24 @@ EXAMPLES = {
 def combine(alert, changes, logs):
     """The classifier was trained on one description: alert first, then the other facts."""
     return " ".join(part.strip() for part in (alert, changes, logs) if part and part.strip())
+
+
+# Test incidents with simulated telemetry for the agent loop: the app loads their FIRST snapshot
+# and the tools read the rest of the incident from the simulator (triage/telemetry.py).
+SIMULATED = {
+    "Simulated with telemetry: storage timeout after a release (export-057)": "export-057",
+    "Simulated with telemetry: a release, but capacity (export-033)": "export-033",
+    "Simulated with telemetry: config push next to a release (export-097)": "export-097",
+    "Simulated with telemetry: deploy, version data unavailable (export-117)": "export-117",
+}
+
+
+def first_snapshot(incident_id):
+    import json
+    from .config import INCIDENTS_FILE
+    with open(INCIDENTS_FILE, encoding="utf-8") as f:
+        for line in f:
+            row = json.loads(line)
+            if row["incident_id"] == incident_id and row["snapshot_index"] == 1:
+                return row["observations"]
+    raise KeyError(incident_id)
