@@ -256,7 +256,10 @@ with single_tab:
             st.session_state.result = state
         if st.session_state.get("result"):
             result = st.session_state.result
-            render_agent(result) if result.get("mode") == "agent" else render(result)
+            if result.get("mode") == "agent":
+                render_agent(result)
+            else:
+                render(result)
         elif not run:
             st.info("Load an example or describe an incident, then press **Triage**.")
 
