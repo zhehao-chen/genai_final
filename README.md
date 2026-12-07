@@ -4,6 +4,7 @@ A course final project (Generative AI). An incident Copilot for a simulated vide
 
 * **Report:** [report.md](report.md): data, models, experiments A–F, results and limitations
 * **Plan:** [docs/PLAN.md](docs/PLAN.md): every step with its course concepts and software
+* **Screenshots:** [Screenshots section below](#screenshots), with captions; image files in [docs/screenshots/](docs/screenshots/)
 * **Repository:** https://github.com/zhehao-chen/genai_final
 
 ## How it works
